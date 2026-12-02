@@ -178,6 +178,23 @@ def sky_radius(theta_deg, projection):
     return np.asarray(theta_deg)
 
 
+def scatter_plane_deviation(incoming, vi, g):
+    """SPD [deg] as in Reconstruct: signed angle between the planes (true incoming, g) and (reconstructed
+    incoming Vi, g), sign from g . (n_src x n_inc). NaN when a plane is undefined (direction parallel to g)."""
+    n_src = np.cross(incoming, g)
+    n_inc = np.cross(vi, g)
+    norm_src = np.linalg.norm(n_src, axis=1)
+    norm_inc = np.linalg.norm(n_inc, axis=1)
+    ok = (norm_src > 1e-12) & (norm_inc > 1e-12)
+    spd = np.full(len(g), np.nan)
+    n_src = n_src[ok] / norm_src[ok, None]
+    n_inc = n_inc[ok] / norm_inc[ok, None]
+    c = np.clip(np.sum(n_src * n_inc, axis=1), -1, 1)
+    sign = np.where(np.sum(g[ok] * np.cross(n_src, n_inc), axis=1) >= 0, 1., -1.)
+    spd[ok] = sign * np.degrees(np.arccos(c))
+    return spd
+
+
 def maps(d, stages, out, args):
     pe = np.column_stack([d[f'Pe{j}'] for j in range(3)])
     pg = np.column_stack([d[f'Pg{j}'] for j in range(3)])
@@ -227,15 +244,20 @@ def maps(d, stages, out, args):
         incoming = pe[mask]-src
         incoming /= np.linalg.norm(incoming, axis=1)[:, None]
         arm = np.degrees(np.arccos(np.clip(np.sum(g*incoming, axis=1), -1, 1))-np.arccos(d['cos_phi'][mask]))
-        results.append((name, cones[j], image, arm))
+        spd = scatter_plane_deviation(incoming, vi[mask], g)
+        results.append((name, cones[j], image, arm, spd))
         counts.append({'cut': name, 'spectrum_events': int(stages[j][1].sum()), 'E0_window_events': int(mask.sum()),
                        'upper_hemisphere_events': int(keep.sum()), 'ARM_median_deg': float(np.median(arm)) if len(arm) else None,
-                       'ARM_IQR_deg': float(np.subtract(*np.percentile(arm, [75, 25]))) if len(arm) else None})
+                       'ARM_IQR_deg': float(np.subtract(*np.percentile(arm, [75, 25]))) if len(arm) else None,
+                       'SPD_events': int(np.isfinite(spd).sum()),
+                       'SPD_median_deg': float(np.nanmedian(spd)) if np.isfinite(spd).any() else None,
+                       'SPD_IQR_deg': float(np.subtract(*np.nanpercentile(spd, [75, 25]))) if np.isfinite(spd).any() else None,
+                       'SPD_abs_median_deg': float(np.nanmedian(np.abs(spd))) if np.isfinite(spd).any() else None})
     vmax_cone = max(float(r[1].max()) for r in results) or 1
     vmax_etcc = max(float(r[2].max()) for r in results) or 1
     # Equal colour limits preserve absolute count comparisons across cuts.
     def draw(axs, result, common_scale=True):
-        name, cone, image, arm = result
+        name, cone, image, arm, spd = result
         for ax, data, title, vmax in zip(axs[:2], [cone, image], [f'Compton cones; N={len(arm):,}', f'ETCC; N={int(image.sum()):,}'], [vmax_cone, vmax_etcc]):
             if not common_scale:
                 vmax = float(data.max()) or 1
@@ -256,14 +278,25 @@ def maps(d, stages, out, args):
         if len(arm):
             q = np.percentile(arm, [25, 50, 75])
             ax.text(.02, .95, f'median {q[1]:.1f} deg; IQR {q[2]-q[0]:.1f} deg', va='top', transform=ax.transAxes)
+        ax = axs[3]
+        finite = spd[np.isfinite(spd)]
+        ax.hist(finite, bins=np.arange(-180, 181, 5), histtype='step', color='#c4512b')
+        ax.set(xlim=(-180, 180), xlabel='SPD [deg]', ylabel='Events / 5 deg', title=f'SPD; N={len(finite):,}')
+        ax.set_xticks(np.arange(-180, 181, 60))
+        ax.axvline(0, color='0.5', ls=':')
+        ax.grid(alpha=.3)
+        if len(finite):
+            q = np.percentile(finite, [25, 50, 75])
+            ax.text(.02, .95, f'median {q[1]:.1f} deg; IQR {q[2]-q[0]:.1f} deg\nmedian |SPD| {np.median(np.abs(finite)):.1f} deg',
+                    va='top', transform=ax.transAxes)
     for j, result in enumerate(results):
-        fig, axs = plt.subplots(1, 3, figsize=(18, 5.3))
+        fig, axs = plt.subplots(1, 4, figsize=(24, 5.3))
         draw(axs, result, common_scale=False)
         fig.suptitle(f'{args.label}; {projection} projection; E0 {args.emin:g}-{args.emax:g} keV; no Eg cut\n{result[0]}; source {tuple(args.src)} mm; individual colour limits')
         fig.tight_layout()
         fig.savefig(out / f'backprojection_{j:02d}.png', dpi=150)
         plt.close(fig)
-    fig, axs = plt.subplots(len(results), 3, figsize=(18, 5*len(results)), squeeze=False)
+    fig, axs = plt.subplots(len(results), 4, figsize=(24, 5*len(results)), squeeze=False)
     for row, result in zip(axs, results):
         draw(row, result)
         row[0].set_title(result[0] + '\nCompton cones', fontsize=10)
@@ -271,7 +304,7 @@ def maps(d, stages, out, args):
     fig.tight_layout(rect=(0, 0, 1, .99))
     fig.savefig(out / 'backprojection_cut_comparison.png', dpi=130)
     plt.close(fig)
-    fig, axs = plt.subplots(len(results), 3, figsize=(18, 5*len(results)), squeeze=False)
+    fig, axs = plt.subplots(len(results), 4, figsize=(24, 5*len(results)), squeeze=False)
     for j, (row, result) in enumerate(zip(axs, results)):
         draw(row, result, common_scale=False)
         row[0].set_title(result[0] + '\nCompton cones', fontsize=10)
@@ -325,7 +358,8 @@ def main():
                           'Both measurements use 2 atm: the default length scale is 1 (SMILE-2+ band and 270 mm maximum); no 5-400 keV selection. The band is not optimized on SMILE-3 data.',
                           'Cones sample 360 azimuths per event, each weight 1/360; hemisphere clipping loses weight.',
                           ('Zenith-radius bins are not equal solid angle.' if args.projection == 'zenith' else 'Lambert bins have equal area; partial boundary-bin areas are not corrected.'),
-                          'Maps show raw counts without acceptance correction.']}
+                          'Maps show raw counts without acceptance correction.',
+                          'SPD: signed angle between the planes (Pe - source, Pg - Pe) and (Vi, Pg - Pe), as Reconstruct spd; 0 = correct scattering plane, +-180 = opposite.']}
     (args.out / 'selection_summary.json').write_text(json.dumps(metadata, indent=2)+'\n')
     print(json.dumps(counts, indent=2), flush=True)
 
