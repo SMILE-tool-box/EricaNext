@@ -15,12 +15,17 @@
 | ├ [`7_CalcFADC/`](1_DataIO/modules/7_CalcFADC/CalcFADC.ipynb) | TPC の FADC 波形 → 電荷、1-hit スペクトル |
 | ├ [`8_TPC_Calibration/`](1_DataIO/modules/8_TPC_Calibration/TPC_Calibration.ipynb) | アノード × カソードの同時計数 → 反跳電子のエネルギー |
 | ├ [`9_TOT_Skewness/`](1_DataIO/modules/9_TOT_Skewness/TOT_Skewness.ipynb) | 電子の飛跡(散乱点・方向・飛程) |
+| ├ [`9a_ElectronDirectionPCA/`](1_DataIO/modules/9a_ElectronDirectionPCA/ElectronDirectionPCA.ipynb) | 散乱点付近の3次元PCAで電子方向を推定（入力・設定・出力・点群図） |
 | ├ [`10_PSA_Event/`](1_DataIO/modules/10_PSA_Event/PSA_Event.ipynb) | 吸収点と 1 ヒットの判定(Reconstruct へ渡す) |
 | ├ [`11_Reconstruct/`](1_DataIO/modules/11_Reconstruct/Reconstruct.ipynb) | 1 イベント 1 行の再構成ツリー(今は例の値で仕組みだけ) |
 | └ [`12_TPC_RawTreeWriter/`](1_DataIO/modules/12_TPC_RawTreeWriter/TPC_RawTreeWriter.ipynb) | 同期した TPC の生データの TTree |
 | [`2_Diagnostics/TPC_FADC_Accumulation`](2_Diagnostics/TPC_FADC_Accumulation.ipynb) | raw ROOT → 全ボード・全chのFADC波形積算TH2Dを1つのROOTに保存（ボードごとのPNGも出力可） |
 | [`2_Diagnostics/ETCC_MuonTracks`](2_Diagnostics/ETCC_MuonTracks.ipynb) | 点群つきで再構成したROOT → 長い直線の飛跡（ミューオンらしいもの）と同じイベントのHAのヒットの図（`scripts/analysis/plot_muon_tracks.py`） |
 | [`3_Reconstruction/ETCC_CutComparison`](3_Reconstruction/ETCC_CutComparison.ipynb) | ETCC のカットごとのエネルギースペクトル・dE/dx 分布・Compton cone・ETCC 方向図・ARM（Eg追加カットなし） |
+| [`3_Reconstruction/SMILE2p_SMILE3_Comparison`](3_Reconstruction/SMILE2p_SMILE3_Comparison.ipynb) | SMILE-2+ Per02とSMILE-3 run03に共通カットを適用し、スペクトル・SPD・ARM・HPRを比較 |
+| [`3_Reconstruction/ETCC_PCAEndpoints`](3_Reconstruction/ETCC_PCAEndpoints.ipynb) | PCA軸の両端候補＋局所PCAで散乱点と方向を試行し、同じイベントで比較 |
+| [`3_Reconstruction/ETCC_GraphEndpoints`](3_Reconstruction/ETCC_GraphEndpoints.ipynb) | 点群の近傍グラフの経路距離から散乱点候補を求め、局所PCAと比較 |
+| [`3_Reconstruction/ETCC_PCACoincidence`](3_Reconstruction/ETCC_PCACoincidence.ipynb) | ToT補正なし＋PCAでコインシデンス窓0/4 clockを同じ選択イベントで比較 |
 | `4_MakeCalibration/` | 較正ファイルを作る(チェーンは作成済みの較正ファイルを読む) |
 | ├ [`TPC_DriftVelocity`](4_MakeCalibration/TPC_DriftVelocity.ipynb) | RawTreeWriterのROOT → 飛跡積算図・クロック分布 → ドリフト速度 |
 | ├ [`TPC_GainMap`](4_MakeCalibration/TPC_GainMap.ipynb) | RawTreeWriterのROOT → 1-hitスペクトル・2本の線のfit → TPCゲインマップ |

@@ -147,7 +147,7 @@ flowchart LR
 
 | 設定ファイル | つなぐモジュール |
 | --- | --- |
-| [`smile3_reconstruct`](config/stage2/smile3_reconstruct.json) | `ReadData → PSA_ReadData → PSA_CalcFADC → PSA_CenterGravity → PSA_Calibration → PSA_TreeWriter → CalcFADC → TPC_Calibration → PSA_Event → TOT_Skewness → Reconstruct`（TPC＋PSA） |
+| [`smile3_reconstruct`](config/stage2/smile3_reconstruct.json) | `ReadData → PSA_ReadData → PSA_CalcFADC → PSA_CenterGravity → PSA_Calibration → PSA_TreeWriter → CalcFADC → TPC_Calibration → PSA_Event → TOT_Skewness → ElectronDirectionPCA → Reconstruct`（TPC＋PSA） |
 | [`smile3_tpc_only`](config/stage2/smile3_tpc_only.json) | `ReadData → CalcFADC → TPC_Calibration → TOT_Skewness`（TPCのみ） |
 | [`smile3_psa`](config/stage2/smile3_psa.json) | `PSA_ReadData → PSA_CalcFADC → PSA_CenterGravity → PSA_Calibration → PSA_TreeWriter`（PSAのみ） |
 
@@ -240,6 +240,7 @@ flowchart TD
 | `CalcFADC` | FADC 波形からベースラインを引いて電荷を積分し、`TPC_Calibration` に渡す | なし(ベースライン・電荷の分布と 1-hit スペクトルは、生データのツリーから `scripts/calib/make_tpc_spec1hit.py` で後段で作る) |
 | `TPC_Calibration` | 電荷とゲインマップから反跳電子のエネルギー | `TPC_Calibration/`: `Spectrum` など |
 | `TOT_Skewness` | 飛跡から散乱点 `Pe`、電子の方向 `Ve`、飛程 `Len` | `TOT_Skewness/tot_skewness`(TTree) |
+| `ElectronDirectionPCA` | `Pe` から `radius_mm`(既定 10 mm)以内の飛跡の点の 3 次元の主成分分析で電子の方向 `Ve`(点と直線の距離を最小にする直線。向きは `Pe` から点の重心の側)。`Reconstruct` の `electron_direction` を `ElectronDirectionPCA` にしたときだけ使う(既定は `TOT_Skewness` の `Ve`) | `ElectronDirectionPCA/pca`(TTree、`tot_skewness` と同じ行) |
 | `PSA_ReadData` | PSA の生データ `ha<NN>_<番号>.dat` を全ボード読み、トリガーカウンタでイベントをそろえる(`ReadData` があればそれに合わせる)。別の storage は `extra_data_dirs` | `PSA_ReadData/HitPattern` |
 | `PSA_CalcFADC` | 波形のペデスタルを引いてピークの周りを積分(`hg`, `lg`)、温度センサーの較正 | `PSA_CalcFADC/HG_haNN`, `LG_haNN` |
 | `PSA_CenterGravity` | 4 隅の信号の重心 `x_hg`, `y_hg`(`x_lg`, `y_lg`) | `PSA_CenterGravity/Map_haNN_chC` |
@@ -393,7 +394,8 @@ FM のデータのように同じランが 2 つの storage に分かれてい�
 入力・カットの説明と図の表示は [ETCC_CutComparison チュートリアル](tutorials/3_Reconstruction/ETCC_CutComparison.ipynb) にあります。
 
 再構成 ROOT の `Reconstruct/single_hit` と `TOT_Skewness/tot_skewness` から、
-エネルギースペクトル、天頂を中心とする方向図、線源位置からの ARM を描きます。
+エネルギースペクトル、天頂を中心とする方向図、線源位置からの ARM と SPD を描きます。
+SPD は `Reconstruct` の `spd` と同じ式(真の入射方向と散乱ガンマ線の面と、再構成の入射方向 `Vi` と散乱ガンマ線の面のなす符号付きの角度)です。
 
 ```bash
 /usr/bin/python3 scripts/analysis/compare_etcc_cuts.py 'recon/*.part*.root' \
@@ -402,7 +404,7 @@ FM のデータのように同じランが 2 つの storage に分かれてい�
 
 `--src` は線源の検出器座標 [mm]。追加カットなし、fiducial のみ、dE/dx のみ、両方、
 両方に `|cosα_geo − cosα_kin| < 0.5` を加えた5条件を比較します。Eg の追加カットはありません。
-スペクトルは E0 で絞らず、方向図と ARM は既定で E0 = 630–700 keV (`--emin` / `--emax`)です。
+スペクトルは E0 で絞らず、方向図と ARM・SPD は既定で E0 = 630–700 keV (`--emin` / `--emax`)です。
 方向図のビン数は `--bins`（CLI既定45、チュートリアル24）。共通の色スケールと、各条件に合わせた版を保存します。
 `--projection zenith` は天頂角を半径にする図（既定）、`--projection lambert` は Lambert 正積投影です。
 
@@ -417,6 +419,21 @@ Ke = 5–400 keV の範囲カットは行いません。再構成の基準であ
 `evt_id`・`track_min`・`track_max` のない古い ROOT は再構成し直してください。
 追加カットなしの図だけなら `--baseline-only` で古い ROOT も読めます。
 TPC と PSA は同じ座標系と仮定しています。
+
+## 電子の向きの決め方の比較
+
+`scripts/analysis/compare_electron_direction.py` は、同じランを 2 通りに再構成した出力(reference と test)から、電子の向きの 3 通りの決め方を、カットの段ごとの Lambert 正積の方向図・SPD・ARM で比べます。
+reference は今の既定(ToT 補正 + `TOT_Skewness` の直線 fit)。test は `TOT_Skewness.tot_correction=false`、`coincidence_window_clock=0`、`Reconstruct.electron_direction=ElectronDirectionPCA` で再構成したもので、その `single_hit` が PCA の向き、`tot_skewness` の `Ve` が補正なしの点群での直線 fit の向きです。
+
+```bash
+/usr/bin/python3 scripts/analysis/compare_electron_direction.py \
+  --reference 'recon_ref/run03/*.root' --test 'recon_test/run03/*.root' \
+  --reference 'recon_ref/run06/*.root' --test 'recon_test/run06/*.root' \
+  --src -380 -1090 -1412 --label '20261116 run03+06' --out figures/direction
+```
+
+`--reference` と `--test` はランごとに組で渡します(Pe の比較はランの中でイベント ID を突き合わせる)。出力は `direction_comparison.png` と `direction_summary.json`(各段の件数、線源から 20° 以内の割合、Compton cone の同じ割合、SPD、ARM、PCA の向きの縦の偏りの確かめ、Pe の差)。
+手順と結果は `tutorials/3_Reconstruction/ETCC_TrackDirection.ipynb`。
 
 ## リポジトリの構成
 
