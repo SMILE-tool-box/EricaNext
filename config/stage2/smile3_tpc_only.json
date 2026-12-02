@@ -64,12 +64,15 @@
       "drift_velocity_file": "{repo}/calib/tpc/drift_velocity.dat",
       "flag_pixel_cut": false,
       "flag_save_cloud": true,
+      "tot_correction": true,
+      "coincidence_window_clock": 4.0,
       "_units": {
         "pitch_x_mm_per_strip": "mm/strip",
         "pitch_y_mm_per_strip": "mm/strip",
         "pitch_z_mm_per_clock": "mm/clock",
         "clock_offset": "clock",
-        "z_gem_mm": "mm"
+        "z_gem_mm": "mm",
+        "coincidence_window_clock": "clock"
       },
       "_doc": {
         "pitch_x_mm_per_strip": "アノードのストリップの間隔(x)[mm/strip]",
@@ -79,7 +82,9 @@
         "flag_pixel_cut": "true: PixelMask で選んだピクセルを除く(今の PixelMask は除くピクセルが無く、h_cut_pixel に詰めるだけ)",
         "flag_save_cloud": "true: 飛跡の点群(cloud_x, cloud_y, cloud_z)を tot_skewness ツリーに保存する(run_script/plot_track3d.py で描く)",
         "z_gem_mm": "GEM 面の z(μ-PIC からの距離)。SMILE-3 は 5 mm(GEM 1 枚。2 枚目の GEM を入れた構成では 10 mm で、CAD の値はこちら)。ドリフト長(μ-PIC から天板まで)は 317 mm [mm]",
-        "drift_velocity_file": "ドリフト速度の較正ファイル(calib/tpc/。\"clock_offset <クロック>\" と \"velocity <mm/クロック>\" の 2 行、# はコメント)。空なら pitch_z_mm_per_clock と clock_offset を使い、較正ファイルが要ると警告を出す。SMILE-3 の値は calib/tpc/drift_velocity.dat(20261115_run03 の ETCC ランから。天板側の端がなだらかで確認には通っていない)"
+        "drift_velocity_file": "ドリフト速度の較正ファイル(calib/tpc/。\"clock_offset <クロック>\" と \"velocity <mm/クロック>\" の 2 行、# はコメント)。空なら pitch_z_mm_per_clock と clock_offset を使い、較正ファイルが要ると警告を出す。SMILE-3 の値は calib/tpc/drift_velocity.dat(20261115_run03 の ETCC ランから。天板側の端がなだらかで確認には通っていない)",
+        "tot_correction": "true: ストリップごとに続いたクロックを 1 つの区間にまとめ、ToT 補正したクロック(アノード clock_min + 1.28996 + 0.432939 × ToT、カソード clock_min + 0.69759 + 0.417947 × ToT。SMILE-2+ の係数)を 1 点にする(SMILE_tool_box と同じ)。false: 補正せず、各ヒット(ストリップ, クロック)をそのまま 1 点にする(点が数十倍になる。縦に長い飛跡が縮まない)",
+        "coincidence_window_clock": "アノードとカソードの点を組にするクロックの差の上限 [clock]。ToT 補正ありは 4(SMILE_tool_box)。tot_correction = false では 0(同じクロック)が目安"
       }
     }
   }

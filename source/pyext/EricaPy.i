@@ -8,6 +8,7 @@
 #include "CalcFADC.h"
 #include "TPC_Calibration.h"
 #include "TOT_Skewness.h"
+#include "ElectronDirectionPCA.h"
 #include "Reconstruct.h"
 #include "RawTreeWriter.h"
 #include "PSA_ReadData.h"
@@ -38,6 +39,7 @@ class ReadData         : public anlnext::BasicModule {};
 class CalcFADC         : public anlnext::BasicModule {};
 class TPC_Calibration  : public anlnext::BasicModule {};
 class TOT_Skewness     : public anlnext::BasicModule {};
+class ElectronDirectionPCA: public anlnext::BasicModule {};
 class Reconstruct      : public anlnext::BasicModule {};
 class RawTreeWriter: public anlnext::BasicModule {};
 class PSA_ReadData     : public anlnext::BasicModule {};

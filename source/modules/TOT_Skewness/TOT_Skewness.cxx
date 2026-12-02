@@ -22,6 +22,8 @@ ANLStatus TOT_Skewness::mod_define() {
   define_parameter("drift_velocity_file",  &mod_class::DriftVelocityFile);
   define_parameter("flag_pixel_cut",       &mod_class::Flag_Pixel_Cut);
   define_parameter("flag_save_cloud",      &mod_class::Flag_Save_Cloud);
+  define_parameter("tot_correction",       &mod_class::TOT_Correction_On);
+  define_parameter("coincidence_window_clock", &mod_class::Coincidence_Window);
   return AS_OK;
 }
 
@@ -154,6 +156,17 @@ void TOT_Skewness::TOT_Correction() {
   const auto& hits_a = RawData->Get_Anode_Hits();
   const auto& hits_c = RawData->Get_Cathode_Hits();
 
+  if (!TOT_Correction_On) {
+    // no TOT correction: every hit (strip, clock) is one entry at its own clock
+    for (const auto& h : hits_a)
+      if (h.strip >= 0 && h.strip < TPC_STRIP_ALL) { str_a.push_back(h.strip); corr_tot_a.push_back(h.clock); }
+    for (const auto& h : hits_c)
+      if (h.strip >= 0 && h.strip < TPC_STRIP_ALL) { str_c.push_back(h.strip); corr_tot_c.push_back(h.clock); }
+    NUM[0] = static_cast<int>(str_a.size());
+    NUM[1] = static_cast<int>(str_c.size());
+    return;
+  }
+
   std::vector<int> clk_max_a(TPC_STRIP_ALL, 0);
   std::vector<int> clk_min_a(TPC_STRIP_ALL, 1023);
   std::vector<int> clk_max_c(TPC_STRIP_ALL, 0);
@@ -267,7 +280,7 @@ void TOT_Skewness::CalcSkewness() {
 //----------------------------------------------------------------------
 int TOT_Skewness::Komtan_3D_Coincidence(
     std::vector<double>* acp0, std::vector<double>* acp1, std::vector<double>* acp2) {
-  const double w = 4.;
+  const double w = Coincidence_Window;   // [clock], 4 with the TOT correction (SMILE_tool_box)
   int acn = 0;
 
   acp0->reserve(10000);
@@ -527,6 +540,8 @@ TOT_Skewness::TOT_Skewness(){
   Z_GEM            = 5.0;     // SMILE-3: uPIC - GEM 5 mm (10 mm with the second GEM, as in the CAD; SMILE-2+: 27 mm)
   Flag_Pixel_Cut   = false;
   Flag_Save_Cloud  = false;
+  TOT_Correction_On  = true;
+  Coincidence_Window = 4.;
   TPC_STRIP_ALL    = 384;
   TPC_DEPTH        = 1024;
   TPC_Pitch[0]     = 0.8;

@@ -18,6 +18,7 @@
     "TPC_Calibration",
     "PSA_Event",
     "TOT_Skewness",
+    "ElectronDirectionPCA",
     "Reconstruct"
   ],
   "parameters": {
@@ -184,12 +185,15 @@
       "drift_velocity_file": "{repo}/calib/tpc/drift_velocity.dat",
       "flag_pixel_cut": false,
       "flag_save_cloud": false,
+      "tot_correction": true,
+      "coincidence_window_clock": 4.0,
       "_units": {
         "pitch_x_mm_per_strip": "mm/strip",
         "pitch_y_mm_per_strip": "mm/strip",
         "pitch_z_mm_per_clock": "mm/clock",
         "clock_offset": "clock",
-        "z_gem_mm": "mm"
+        "z_gem_mm": "mm",
+        "coincidence_window_clock": "clock"
       },
       "_doc": {
         "pitch_x_mm_per_strip": "アノードのストリップの間隔(x)[mm/strip]",
@@ -199,7 +203,21 @@
         "flag_pixel_cut": "true: PixelMask で選んだピクセルを除く(今の PixelMask は除くピクセルが無く、h_cut_pixel に詰めるだけ)",
         "flag_save_cloud": "true: 飛跡の点群(cloud_x, cloud_y, cloud_z)を tot_skewness ツリーに保存する(run_script/plot_track3d.py で描く)",
         "z_gem_mm": "GEM 面の z(μ-PIC からの距離)。SMILE-3 は 5 mm(GEM 1 枚。2 枚目の GEM を入れた構成では 10 mm で、CAD の値はこちら)。ドリフト長(μ-PIC から天板まで)は 317 mm [mm]",
-        "drift_velocity_file": "ドリフト速度の較正ファイル(calib/tpc/。\"clock_offset <クロック>\" と \"velocity <mm/クロック>\" の 2 行、# はコメント)。空なら pitch_z_mm_per_clock と clock_offset を使い、較正ファイルが要ると警告を出す。SMILE-3 の値は calib/tpc/drift_velocity.dat(20261115_run03 の ETCC ランから。天板側の端がなだらかで確認には通っていない)"
+        "drift_velocity_file": "ドリフト速度の較正ファイル(calib/tpc/。\"clock_offset <クロック>\" と \"velocity <mm/クロック>\" の 2 行、# はコメント)。空なら pitch_z_mm_per_clock と clock_offset を使い、較正ファイルが要ると警告を出す。SMILE-3 の値は calib/tpc/drift_velocity.dat(20261115_run03 の ETCC ランから。天板側の端がなだらかで確認には通っていない)",
+        "tot_correction": "true: ストリップごとに続いたクロックを 1 つの区間にまとめ、ToT 補正したクロック(アノード clock_min + 1.28996 + 0.432939 × ToT、カソード clock_min + 0.69759 + 0.417947 × ToT。SMILE-2+ の係数)を 1 点にする(SMILE_tool_box と同じ)。false: 補正せず、各ヒット(ストリップ, クロック)をそのまま 1 点にする(点が数十倍になる。縦に長い飛跡が縮まない)",
+        "coincidence_window_clock": "アノードとカソードの点を組にするクロックの差の上限 [clock]。ToT 補正ありは 4(SMILE_tool_box)。tot_correction = false では 0(同じクロック)が目安"
+      }
+    },
+    "ElectronDirectionPCA": {
+      "radius_mm": 10.0,
+      "min_points": 3,
+      "_units": {
+        "radius_mm": "mm"
+      },
+      "_doc": {
+        "_": "反跳電子の向きを、TOT_Skewness の飛跡の点のうち散乱点 Pe から radius_mm 以内の点の 3 次元の主成分分析で出す(点と直線の距離の 2 乗和を最小にする直線。TOT_Skewness の向きは z を x、y の関数とする 2 つの直線の fit)。向きは Pe から使った点の重心へ向かう側。ツリー ElectronDirectionPCA/pca(tot_skewness と同じ行)に Ve、使った点の数、共分散の固有値、linearity(最大の固有値 / 和)を書く。Reconstruct で使うのは electron_direction が ElectronDirectionPCA のときだけ",
+        "radius_mm": "Pe を中心にした球の半径。この中の点で主成分分析をする [mm]",
+        "min_points": "向きを出すのに要る点の数の下限。少なければ向きなし(has_ve = 0)"
       }
     },
     "Reconstruct": {
@@ -209,8 +227,10 @@
       },
       "_doc": {
         "_": "PSA_SingleHit(使ったヒットが 1 つ)かつ TPC_Ee_Valid のイベントで、Eg = PSA のエネルギー、Pg = 吸収点、Ke = TPC_Calibration のエネルギーから single_hit の TTree を作る。TOT_Skewness があれば、飛跡(Pe、Ve)から幾何の α(cos_alpha_geo = Vg·Ve、Vg = Pg − Pe の単位ベクトル)と、入射ガンマ線の方向 Vi(線源から検出器へ向かう単位ベクトル)も出す。飛跡が無いイベントは has_track = 0 で、それらの値は 0xffffffff",
-        "source_position": "線源の位置 [mm](検出器の座標系、3 つの値)。書くと ARM(cos_arm、arm [deg])と SPD(spd [deg])も出す。空なら出さない"
-      }
+        "source_position": "線源の位置 [mm](検出器の座標系、3 つの値)。書くと ARM(cos_arm、arm [deg])と SPD(spd [deg])も出す。空なら出さない",
+        "electron_direction": "反跳電子の向き Ve を出すモジュール。TOT_Skewness(既定。z(x)、z(y) の直線の fit)か ElectronDirectionPCA(Pe の周りの点の 3 次元の主成分分析)。Pe はどちらも TOT_Skewness"
+      },
+      "electron_direction": "TOT_Skewness"
     }
   }
 }

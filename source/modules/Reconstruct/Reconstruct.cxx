@@ -12,6 +12,7 @@ const double SENTINEL = static_cast<double>(0xffffffffu);   // not reconstructed
 
 ANLStatus Reconstruct::mod_define(){
   define_parameter("source_position", &mod_class::SourcePosition);
+  define_parameter("electron_direction", &mod_class::ElectronDirection);
   return AS_OK;
 }
 
@@ -30,6 +31,17 @@ ANLStatus Reconstruct::mod_initialize(){
     get_module("TOT_Skewness",   &TRA);
   else
     std::cerr << "Reconstruct: no TOT_Skewness in the chain: only the kinematic angles (no track direction)" << std::endl;
+  if(ElectronDirection == "ElectronDirectionPCA"){
+    if(!TRA || !exist_module("ElectronDirectionPCA")){
+      std::cerr << "Reconstruct: electron_direction = ElectronDirectionPCA needs TOT_Skewness and ElectronDirectionPCA in the chain" << std::endl;
+      return AS_QUIT;
+    }
+    get_module("ElectronDirectionPCA", &PCA);
+  }
+  else if(ElectronDirection != "TOT_Skewness"){
+    std::cerr << "Reconstruct: electron_direction must be TOT_Skewness or ElectronDirectionPCA, not " << ElectronDirection << std::endl;
+    return AS_QUIT;
+  }
   if(!SourcePosition.empty() && SourcePosition.size() != 3){
     std::cerr << "Reconstruct: source_position needs 3 values [mm] (or none)" << std::endl;
     return AS_QUIT;
@@ -115,9 +127,9 @@ void Reconstruct::Track(){
     Pe[i] = Ve[i] = Vg[i] = Vi[i] = SENTINEL;
   cos_alpha_geo = delta_cos_alpha = cos_arm = arm = spd = SENTINEL;
 
-  if(!evs("TOT_Ve_TRA")) return;
+  if(PCA ? !(evs("TOT_Pe_TRA") && evs("PCA_Ve")) : !evs("TOT_Ve_TRA")) return;
   const double* pe = TRA->GetPe();
-  const double* ve = TRA->GetVe();
+  const double* ve = PCA ? PCA->GetVe() : TRA->GetVe();
   for(int i = 0; i < 3; i++)
     if(pe[i] == SENTINEL || ve[i] == SENTINEL || !std::isfinite(pe[i]) || !std::isfinite(ve[i])) return;
   TVector3 p_e(pe[0], pe[1], pe[2]), e(ve[0], ve[1], ve[2]);

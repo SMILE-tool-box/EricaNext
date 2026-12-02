@@ -31,6 +31,11 @@ class TOT_Skewness : public BasicModule {
   double        GetLen()       const { return Len; }
   double        GetSkewnessX() const { return skewness_x; }
   double        GetSkewnessY() const { return skewness_y; }
+  // track points (anode x cathode x clock coincidences) of this event [mm], filled with Pe (TOT_Pe_TRA)
+  const std::vector<double>& GetCloudX() const { return caq0; }
+  const std::vector<double>& GetCloudY() const { return caq1; }
+  const std::vector<double>& GetCloudZ() const { return caq2; }
+  unsigned      GetEventID()   const { return evt_id; }
 
  private:
   const ReadData* RawData = nullptr;
@@ -44,6 +49,8 @@ class TOT_Skewness : public BasicModule {
   std::string DriftVelocityFile;
   bool   Flag_Pixel_Cut;
   bool   Flag_Save_Cloud;
+  bool   TOT_Correction_On;    // false: one point per hit at its clock (no grouping, no TOT correction)
+  double Coincidence_Window;   // max |clock_anode - clock_cathode| of a 3D point [clock]
 
   // Derived geometry
   double TPC_Pitch[3];

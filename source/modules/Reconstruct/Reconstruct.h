@@ -1,6 +1,7 @@
 #ifndef Reconstruct_h
 #define Reconstruct_h 1
 
+#include <string>
 #include <vector>
 
 #include <anlnext/BasicModule.hh>
@@ -11,6 +12,7 @@
 #include "PSA_Event.h"
 #include "TPC_Calibration.h"
 #include "TOT_Skewness.h"
+#include "ElectronDirectionPCA.h"
 
 using namespace anlnext;
 
@@ -47,6 +49,7 @@ class Reconstruct : public BasicModule {
   double        cos_arm, arm, spd;  // with source_position: ARM [deg] and SPD [deg]
 
   std::vector<double> SourcePosition;  // [mm] in the detector frame; empty: no ARM / SPD
+  std::string   ElectronDirection = "TOT_Skewness";  // module giving Ve: TOT_Skewness or ElectronDirectionPCA
 
   void Track();
 
@@ -54,6 +57,7 @@ class Reconstruct : public BasicModule {
   const PSA_Event*        PSA_data = nullptr;   // SMILE-3 scintillator (SMILE-2+: Reconstruct_2p with HA_Calc_2p)
   const TPC_Calibration*  TPC_FADC = nullptr;
   const TOT_Skewness*     TRA = nullptr;        // optional: without it only the kinematic angles
+  const ElectronDirectionPCA* PCA = nullptr;    // electron_direction = ElectronDirectionPCA: Ve from it (Pe from TOT_Skewness)
 };
 
 #endif

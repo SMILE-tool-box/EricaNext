@@ -4,6 +4,7 @@ set(SUB_DIRS
   CalcFADC
   TPC_Calibration
   TOT_Skewness
+  ElectronDirectionPCA
   Reconstruct
   RawTreeWriter
   PSA_ReadData
