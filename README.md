@@ -239,7 +239,7 @@ flowchart TD
 | `ReadData` | 第1段階では生データのボード間同期、第2段階ではROOTからTPC情報を読み戻す | 波形・ヒットは `RawTreeWriter` で保存。積算・選別・描画は保存後に行う |
 | `CalcFADC` | FADC 波形からベースラインを引いて電荷を積分し、`TPC_Calibration` に渡す | なし(ベースライン・電荷の分布と 1-hit スペクトルは、生データのツリーから `scripts/calib/make_tpc_spec1hit.py` で後段で作る) |
 | `TPC_Calibration` | 電荷とゲインマップから反跳電子のエネルギー | `TPC_Calibration/`: `Spectrum` など |
-| `TOT_Skewness` | 飛跡から散乱点 `Pe`、電子の方向 `Ve`、飛程 `Len` | `TOT_Skewness/tot_skewness`(TTree) |
+| `TOT_Skewness` | 飛跡から散乱点 `Pe`、電子の方向 `Ve`、飛程 `Len`。`plane_hits`(既定 true、SMILE_tool_box と同じ)で、`Pe` の端を決めるスキューネスを生のヒット(ToT で重み付け)から、向きの直線 fit を面ごとのヒット(x–z、y–z)で、向きの符号を生のアノードのヒットの z で決める。false は 3 次元の点(アノード × カソードの組)で決める 2026-12-01 までの振る舞い | `TOT_Skewness/tot_skewness`(TTree) |
 | `ElectronDirectionPCA` | `Pe` から `radius_mm`(既定 10 mm)以内の飛跡の点の 3 次元の主成分分析で電子の方向 `Ve`(点と直線の距離を最小にする直線。向きは `Pe` から点の重心の側)。`Reconstruct` の `electron_direction` を `ElectronDirectionPCA` にしたときだけ使う(既定は `TOT_Skewness` の `Ve`) | `ElectronDirectionPCA/pca`(TTree、`tot_skewness` と同じ行) |
 | `PSA_ReadData` | PSA の生データ `ha<NN>_<番号>.dat` を全ボード読み、トリガーカウンタでイベントをそろえる(`ReadData` があればそれに合わせる)。別の storage は `extra_data_dirs` | `PSA_ReadData/HitPattern` |
 | `PSA_CalcFADC` | 波形のペデスタルを引いてピークの周りを積分(`hg`, `lg`)、温度センサーの較正 | `PSA_CalcFADC/HG_haNN`, `LG_haNN` |
@@ -423,7 +423,7 @@ TPC と PSA は同じ座標系と仮定しています。
 ## 電子の向きの決め方の比較
 
 `scripts/analysis/compare_electron_direction.py` は、同じランを 2 通りに再構成した出力(reference と test)から、電子の向きの 3 通りの決め方を、カットの段ごとの Lambert 正積の方向図・SPD・ARM で比べます。
-reference は今の既定(ToT 補正 + `TOT_Skewness` の直線 fit)。test は `TOT_Skewness.tot_correction=false`、`coincidence_window_clock=0`、`Reconstruct.electron_direction=ElectronDirectionPCA` で再構成したもので、その `single_hit` が PCA の向き、`tot_skewness` の `Ve` が補正なしの点群での直線 fit の向きです。
+reference は 11-20 の既定(ToT 補正 + `TOT_Skewness` の直線 fit、`plane_hits` を足す前)。test は `TOT_Skewness.tot_correction=false`、`coincidence_window_clock=0`、`Reconstruct.electron_direction=ElectronDirectionPCA` で再構成したもので、その `single_hit` が PCA の向き、`tot_skewness` の `Ve` が補正なしの点群での直線 fit の向きです。
 
 ```bash
 /usr/bin/python3 scripts/analysis/compare_electron_direction.py \

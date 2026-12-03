@@ -24,6 +24,7 @@ ANLStatus TOT_Skewness::mod_define() {
   define_parameter("flag_save_cloud",      &mod_class::Flag_Save_Cloud);
   define_parameter("tot_correction",       &mod_class::TOT_Correction_On);
   define_parameter("coincidence_window_clock", &mod_class::Coincidence_Window);
+  define_parameter("plane_hits",           &mod_class::Plane_Hits);
   return AS_OK;
 }
 
@@ -124,6 +125,8 @@ ANLStatus TOT_Skewness::mod_analyze() {
 
   if (NUM[0] == 0 || NUM[1] == 0) return AS_SKIP;
 
+  if (Plane_Hits) BuildPlaneHits();
+
   TPC_Track_Recon();
 
   if (tree_) tree_->Fill();
@@ -146,6 +149,36 @@ void TOT_Skewness::ClearEvent() {
   str_a.clear();   str_c.clear();
   corr_tot_a.clear(); corr_tot_c.clear();
   caq0.clear(); caq1.clear(); caq2.clear();
+  raw_x.clear(); raw_y.clear(); raw_az.clear();
+  pl_x.clear(); pl_xz.clear(); pl_y.clear(); pl_yz.clear();
+}
+
+//----------------------------------------------------------------------
+// Hits of each plane, as SMILE_tool_box (TOT_Skewness_Analysis: TOTs_ax/TOTs_cx/TOTs_az and the 8-argument
+// ConvertCloudPosition), with the SMILE-3 panels: on panels 0 and 2 the anode measures x and the cathode y,
+// on panels 1 and 3 the reverse (as in ConvertCloudPosition of the 3D points).
+// raw_*: every hit (strip, clock), so the number of entries of a strip is its TOT.
+// pl_*:  the TOT-corrected entries (str_a/corr_tot_a, str_c/corr_tot_c; one per hit without the TOT correction).
+//----------------------------------------------------------------------
+void TOT_Skewness::BuildPlaneHits() {
+  auto add = [&](bool anode, int strip, double clock, bool raw) {
+    if (strip < 0 || strip >= TPC_STRIP_ALL || clock < 0 || clock >= TPC_DEPTH) return;
+    const int panel = strip / 384;
+    const double pos = Get_TPC_XYZ(anode ? 0 : 1, strip);
+    const double z   = Get_TPC_XYZ(2, static_cast<int>(clock));   // int clock, as the 3D points
+    const bool is_x  = (panel % 2 == 0) == anode;                  // panels 0, 2: anode = x; 1, 3: cathode = x
+    if (raw) {
+      (is_x ? raw_x : raw_y).push_back(pos);
+      if (anode) raw_az.push_back(z);
+    } else {
+      (is_x ? pl_x : pl_y).push_back(pos);
+      (is_x ? pl_xz : pl_yz).push_back(z);
+    }
+  };
+  for (const auto& h : RawData->Get_Anode_Hits())   add(true,  h.strip, h.clock, true);
+  for (const auto& h : RawData->Get_Cathode_Hits()) add(false, h.strip, h.clock, true);
+  for (size_t i = 0; i < str_a.size(); i++) add(true,  str_a[i], corr_tot_a[i], false);
+  for (size_t i = 0; i < str_c.size(); i++) add(false, str_c[i], corr_tot_c[i], false);
 }
 
 //----------------------------------------------------------------------
@@ -216,12 +249,16 @@ void TOT_Skewness::TOT_Correction() {
 
 //----------------------------------------------------------------------
 void TOT_Skewness::CalcSkewness() {
-  if (caq0.empty() || caq1.empty()) return;
+  // Plane_Hits (SMILE_tool_box): the distribution of the raw hits along x and y, i.e. weighted by the TOT of each
+  // strip. Otherwise the 3D points (with the TOT correction: one per strip run and cathode partner, no TOT weight).
+  const std::vector<double>& sx = Plane_Hits ? raw_x : caq0;
+  const std::vector<double>& sy = Plane_Hits ? raw_y : caq1;
+  if (sx.empty() || sy.empty()) return;
 
-  double x_min = *std::min_element(caq0.begin(), caq0.end());
-  double x_max = *std::max_element(caq0.begin(), caq0.end());
-  double y_min = *std::min_element(caq1.begin(), caq1.end());
-  double y_max = *std::max_element(caq1.begin(), caq1.end());
+  double x_min = *std::min_element(sx.begin(), sx.end());
+  double x_max = *std::max_element(sx.begin(), sx.end());
+  double y_min = *std::min_element(sy.begin(), sy.end());
+  double y_max = *std::max_element(sy.begin(), sy.end());
 
   int x_bin = static_cast<int>((x_max - x_min) / TPC_Pitch[0]) + 1;
   int y_bin = static_cast<int>((y_max - y_min) / TPC_Pitch[1]) + 1;
@@ -235,8 +272,8 @@ void TOT_Skewness::CalcSkewness() {
   h_xz->SetDirectory(nullptr);
   h_yz->SetDirectory(nullptr);
 
-  for (double v : caq0) h_xz->Fill(v);
-  for (double v : caq1) h_yz->Fill(v);
+  for (double v : sx) h_xz->Fill(v);
+  for (double v : sy) h_yz->Fill(v);
 
   double rise_a = 0., rise_c = 0.;
   for (int i = 0; i < x_bin; i++) if (h_xz->GetBinContent(i+1) > 0) rise_a++;
@@ -419,28 +456,36 @@ void TOT_Skewness::TPC_Track_Recon() {
   //------- 方向フィット -------
   const double width = 10.;  // [mm]
 
+  // Points of the fit: Plane_Hits (SMILE_tool_box) the TOT-corrected hits of each plane, (x, z) and (y, z), which
+  // have no anode x cathode combinations; otherwise the 3D points projected on x-z and y-z.
   auto build_sub = [&](int xy,
                         std::vector<double>& pos_sub,
                         std::vector<double>& z_sub,
-                        std::vector<double>& pos_all) {
+                        const std::vector<double>& pos_all,
+                        const std::vector<double>& z_all) {
     for (int j = 0; j < (int)pos_all.size(); j++) {
-      if (std::fabs(Pe[xy]-pos_all[j]) <= width && std::fabs(Pe[2]-caq2[j]) <= width) {
-        pos_sub.push_back(pos_all[j]); z_sub.push_back(caq2[j]);
+      if (std::fabs(Pe[xy]-pos_all[j]) <= width && std::fabs(Pe[2]-z_all[j]) <= width) {
+        pos_sub.push_back(pos_all[j]); z_sub.push_back(z_all[j]);
       }
     }
     if (pos_sub.size() == 1) {
       double min_dist = 1e9; int min_idx = -1;
       for (int j = 0; j < (int)pos_all.size(); j++) {
-        double d = std::hypot(Pe[xy]-pos_all[j], Pe[2]-caq2[j]);
+        double d = std::hypot(Pe[xy]-pos_all[j], Pe[2]-z_all[j]);
         if (d < min_dist && d > width) { min_dist = d; min_idx = j; }
       }
-      if (min_idx >= 0) { pos_sub.push_back(pos_all[min_idx]); z_sub.push_back(caq2[min_idx]); }
+      if (min_idx >= 0) { pos_sub.push_back(pos_all[min_idx]); z_sub.push_back(z_all[min_idx]); }
     }
   };
 
   std::vector<double> x_sub, xz_sub, y_sub, yz_sub;
-  build_sub(0, x_sub, xz_sub, caq0);
-  build_sub(1, y_sub, yz_sub, caq1);
+  if (Plane_Hits) {
+    build_sub(0, x_sub, xz_sub, pl_x, pl_xz);
+    build_sub(1, y_sub, yz_sub, pl_y, pl_yz);
+  } else {
+    build_sub(0, x_sub, xz_sub, caq0, caq2);
+    build_sub(1, y_sub, yz_sub, caq1, caq2);
+  }
 
   if (x_sub.size() < 2 || y_sub.size() < 2) return;
 
@@ -482,8 +527,9 @@ void TOT_Skewness::TPC_Track_Recon() {
     Ve[1] = sign * (Track_Max[1] - Track_Min[1]) / len;
     Ve[2] = 0.;
   } else {
+    // sign: more points below or above Pe in z. Plane_Hits (SMILE_tool_box): the raw anode hits; else the 3D points
     int Z_up = 0, Z_dn = 0;
-    for (double z : caq2) (z > Pe[2]) ? Z_up++ : Z_dn++;
+    for (double z : (Plane_Hits ? raw_az : caq2)) (z > Pe[2]) ? Z_up++ : Z_dn++;
     double sign = (Z_up > Z_dn) ? 1. : -1.;
     Ve[0] = sign / track_grad[0];
     Ve[1] = sign / track_grad[1];
@@ -542,6 +588,7 @@ TOT_Skewness::TOT_Skewness(){
   Flag_Save_Cloud  = false;
   TOT_Correction_On  = true;
   Coincidence_Window = 4.;
+  Plane_Hits         = true;   // SMILE_tool_box (2026-12-02; false = the 3D points, as before)
   TPC_STRIP_ALL    = 384;
   TPC_DEPTH        = 1024;
   TPC_Pitch[0]     = 0.8;

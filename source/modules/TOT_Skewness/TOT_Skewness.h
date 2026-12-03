@@ -51,6 +51,9 @@ class TOT_Skewness : public BasicModule {
   bool   Flag_Save_Cloud;
   bool   TOT_Correction_On;    // false: one point per hit at its clock (no grouping, no TOT correction)
   double Coincidence_Window;   // max |clock_anode - clock_cathode| of a 3D point [clock]
+  bool   Plane_Hits;           // true (SMILE_tool_box): skewness from the raw hits (TOT weighted), direction fit on
+                               // the hits of each plane (x-z, y-z), sign from the raw anode hits.
+                               // false: all three from the 3D points (anode x cathode coincidences)
 
   // Derived geometry
   double TPC_Pitch[3];
@@ -68,6 +71,9 @@ class TOT_Skewness : public BasicModule {
   std::vector<double> corr_tot_a, corr_tot_c;
   std::vector<double> caq0, caq1, caq2;
   int can;
+  // hits of each plane [mm] (Plane_Hits). Panels 0, 2: anode = x, cathode = y; panels 1, 3: anode = y, cathode = x
+  std::vector<double> raw_x, raw_y, raw_az;        // raw hits (one per strip and clock): x, y, and z of the anode hits
+  std::vector<double> pl_x, pl_xz, pl_y, pl_yz;     // TOT-corrected hits (one per strip run): (x, z) and (y, z)
 
   // Output objects
   TTree* tree_            = nullptr;
@@ -78,6 +84,7 @@ class TOT_Skewness : public BasicModule {
 
   void   ClearEvent();
   void   TOT_Correction();
+  void   BuildPlaneHits();
   void   CalcSkewness();
   int    Komtan_3D_Coincidence(std::vector<double>* acp0,
                                 std::vector<double>* acp1,
