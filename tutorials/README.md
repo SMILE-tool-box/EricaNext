@@ -20,8 +20,10 @@
 | ├ [`11_Reconstruct/`](1_DataIO/modules/11_Reconstruct/Reconstruct.ipynb) | 1 イベント 1 行の再構成ツリー(今は例の値で仕組みだけ) |
 | └ [`12_TPC_RawTreeWriter/`](1_DataIO/modules/12_TPC_RawTreeWriter/TPC_RawTreeWriter.ipynb) | 同期した TPC の生データの TTree |
 | [`2_Diagnostics/TPC_FADC_Accumulation`](2_Diagnostics/TPC_FADC_Accumulation.ipynb) | raw ROOT → 全ボード・全chのFADC波形積算TH2Dを1つのROOTに保存（ボードごとのPNGも出力可） |
-| [`2_Diagnostics/ETCC_MuonTracks`](2_Diagnostics/ETCC_MuonTracks.ipynb) | 点群つきで再構成したROOT → 長い直線の飛跡（ミューオンらしいもの）と同じイベントのHAのヒットの図（`scripts/analysis/plot_muon_tracks.py`） |
-| [`3_Reconstruction/ETCC_CutComparison`](3_Reconstruction/ETCC_CutComparison.ipynb) | ETCC のカットごとのエネルギースペクトル・dE/dx 分布・Compton cone・ETCC 方向図・ARM（Eg追加カットなし） |
+| [`2_Diagnostics/ETCC_MuonTracks`](2_Diagnostics/ETCC_MuonTracks.ipynb) | 点群つきで再構成したROOT → 長い直線の飛跡（ミューオンらしいもの）と同じイベントのHAのヒットの図（`scripts/analysis/plot_muon_tracks.py`）、ToT 補正あり・なしの点群の z と水平の厚さ（`scripts/analysis/muon_track_thickness.py`） |
+| [`2_Diagnostics/ETCC_EnergyScale`](2_Diagnostics/ETCC_EnergyScale.ipynb) | ETCC の線源のラン → HA の温度（較正のランとの差）、Eg と Ke の 2 次元の分布、Ke の区間ごと・HA のボードごとの E0 のピーク（`scripts/analysis/etcc_energy_scale.py`） |
+| [`3_Reconstruction/ETCC_CutComparison`](3_Reconstruction/ETCC_CutComparison.ipynb) | ETCC のカットごとのエネルギースペクトル・dE/dx 分布・Compton cone・ETCC 方向図・ARM・SPD、測定した散乱角と期待する散乱角の 2 次元の分布（`scripts/analysis/arm_angle_map.py`）（Eg追加カットなし） |
+| [`3_Reconstruction/ETCC_TrackDirection`](3_Reconstruction/ETCC_TrackDirection.ipynb) | 電子の向きの決め方（ToT 補正の有無、直線 fit と PCA、`TOT_Skewness.plane_hits`）ごとの方向図・SPD・ARM・PSF、真の電子の向きとの比較（`scripts/analysis/compare_electron_direction.py`、`compare_ve_truth.py`） |
 | [`3_Reconstruction/SMILE2p_SMILE3_Comparison`](3_Reconstruction/SMILE2p_SMILE3_Comparison.ipynb) | SMILE-2+ Per02とSMILE-3 run03に共通カットを適用し、スペクトル・SPD・ARM・HPRを比較 |
 | [`3_Reconstruction/ETCC_PCAEndpoints`](3_Reconstruction/ETCC_PCAEndpoints.ipynb) | PCA軸の両端候補＋局所PCAで散乱点と方向を試行し、同じイベントで比較 |
 | [`3_Reconstruction/ETCC_GraphEndpoints`](3_Reconstruction/ETCC_GraphEndpoints.ipynb) | 点群の近傍グラフの経路距離から散乱点候補を求め、局所PCAと比較 |
