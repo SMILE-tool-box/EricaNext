@@ -423,7 +423,7 @@ TPC と PSA は同じ座標系と仮定しています。
 ## 電子の向きの決め方の比較
 
 `scripts/analysis/compare_electron_direction.py` は、同じランを 2 通りに再構成した出力(reference と test)から、電子の向きの 3 通りの決め方を、カットの段ごとの Lambert 正積の方向図・SPD・ARM で比べます。
-reference は 11-20 の既定(ToT 補正 + `TOT_Skewness` の直線 fit、`plane_hits` を足す前)。test は `TOT_Skewness.tot_correction=false`、`coincidence_window_clock=0`、`Reconstruct.electron_direction=ElectronDirectionPCA` で再構成したもので、その `single_hit` が PCA の向き、`tot_skewness` の `Ve` が補正なしの点群での直線 fit の向きです。
+reference は今の既定(ToT 補正 + `TOT_Skewness` の直線 fit、`plane_hits = true`)。test は `TOT_Skewness.tot_correction=false`、`coincidence_window_clock=0`、`Reconstruct.electron_direction=ElectronDirectionPCA` で再構成したもので、その `single_hit` が PCA の向き、`tot_skewness` の `Ve` が補正なしの点群での直線 fit の向きです。
 
 ```bash
 /usr/bin/python3 scripts/analysis/compare_electron_direction.py \

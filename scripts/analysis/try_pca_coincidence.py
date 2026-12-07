@@ -58,11 +58,12 @@ def read_result(path):
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--audit',type=Path,required=True,help='baseline_audit.npz containing all 4957 pre-alpha IDs')
+    ap.add_argument('--audit',type=Path,required=True,help='baseline_audit.npz of try_pca_endpoints.py: run and evt of every pre-alpha event (4957 with the 2026-11-22 reconstruction)')
     ap.add_argument('--data',type=Path,required=True)
     ap.add_argument('--out',type=Path,required=True)
     ap.add_argument('--config0',type=Path,required=True)
     ap.add_argument('--config4',type=Path,required=True)
+    ap.add_argument('--original',default='/home/onoda/ericanext_out/20261116_notot0_pca',help='directory of the full window-0 reconstruction the audit came from (etcc_recon_20261116_run{03,06}/part*.root)')
     a=ap.parse_args();a.out.mkdir(parents=True,exist_ok=True)
     c0=json.loads(a.config0.read_text());c4=json.loads(a.config4.read_text())
     assert c0['parameters']['TOT_Skewness']['coincidence_window_clock']==0.0
@@ -73,7 +74,8 @@ def main():
     assert c4['parameters']['Reconstruct']['electron_direction']=='ElectronDirectionPCA'
     source=np.array([-380.,-1090.,-1412.]);jobs=[]
     with np.load(a.audit) as selected:
-        assert len(selected['evt'])==4957
+        assert len(selected['evt'])>0 and len(selected['evt'])==len(selected['run']), 'empty or inconsistent audit'
+        print('Selected events:',len(selected['evt']),flush=True)
         for index,run in enumerate(['03','06']):
             ids=selected['evt'][selected['run']==index]
             raw=a.out/f'selected_raw_run{run}.root'
@@ -96,7 +98,7 @@ def main():
         for k in ['Ke','Eg','E0','Pg']:assert np.allclose(d0[k],d4[k],rtol=0,atol=1e-8),k
         # Validate the complete window-0 cohort against the earlier unfiltered reconstruction.
         original=[]
-        for p in sorted(glob.glob(f'/home/onoda/ericanext_out/20261116_notot0_pca/etcc_recon_20261116_run{run}/part*.root')):
+        for p in sorted(glob.glob(f'{a.original}/etcc_recon_20261116_run{run}/part*.root')):
             f=ROOT.TFile.Open(p);frame=ROOT.RDataFrame(f.Get('Reconstruct/single_hit'))
             for v in ['Pe','Ve']:
                 for j in range(3):frame=frame.Define(f'{v}{j}',f'{v}[{j}]')

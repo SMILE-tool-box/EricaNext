@@ -314,3 +314,8 @@ TPCのTOT座標の面番号（strip/384）は0:(+X,-Y)、1:(+X,+Y)、2:(-X,+Y)�
 - 新しいスクリプト: `scripts/analysis/compare_ve_truth.py`(`Ve` と真の電子の向き、PSF・ARM・SPD)、`muon_track_thickness.py`(ミューオンの点群の z と水平の厚さ。ToT 補正ありで z 1.15・水平 0.7 mm、補正なし w = 0 で z 2.0・水平 1.4 mm)、`etcc_energy_scale.py`(HA の温度、Eg と Ke、E0 のピーク)、`arm_angle_map.py`(φ_kin と φ_geo)。ノートブック: ETCC_TrackDirection の 7〜9 節、ETCC_CutComparison の 10 節、ETCC_MuonTracks の 5 節、新しい `2_Diagnostics/ETCC_EnergyScale.ipynb`。
 - Cs の E0 のピークが低い(Ke < 100 keV、全カットで約 626 keV)。主に HA 側。エネルギーの較正(20261115 Cs run04〜06)のときより温度が 2.3〜3.0 °C 高い ha06〜15 で −9〜−13 %、0.5〜1.2 °C の ha01〜05 で −1〜−3.5 %。ただし温度差の大きいボードは calltt のボードで、グループと重なっている。Eg のカットはかけない(HA のダイナミックレンジが SMILE-2+ と違う)。
 - ARM: φ_kin が小さい(Ke が小さい)事象ほど ARM が悪い(全カット、20261116: φ_kin 0〜10° で中央値 29.8°、30〜40° で 8.0°)。φ_kin ≈ 10〜25° で φ_geo が広く散らばる横の帯があり、ARM の正の偏りの主な原因。
+
+2026-12-07: チュートリアルを今の既定(`TOT_Skewness.plane_hits = true`)の再構成に切り替えた。新しい出力: `~/ericanext_out/20261115_planehits/`(20261115 run03、104 ファイル)、`20261116_planehits/`(run03 6、run06 10 ファイル)、`20261116_notot0_pca_planehits/`(ToT 補正なし + PCA、run03 6、run06 15 ファイル)、`muon_tutorial_planehits/`。前の出力(`20261115_selected_zgem5`、`20261116_zgem5`、`20261116_notot0_pca` など)は消していない。ETCC_TrackDirection の 7 節だけは、前の既定との比較のため `20261116_zgem5` を使う。流し直したノートブックの埋め込みの出力は消した(図は `figures/` の PNG)。
+- ETCC_TrackDirection: 全カット後、今の既定と ToT 補正なし + 直線 fit はほぼ同じ(線源から 20° 以内 22.3 % と 22.4 %、r50 41.8° と 40.9°、ARM の中央値 13.8° と 10.1°、事象 4191 と 3251)。補正なし + PCA は 20.0 %、r50 47.6°(fiducial + dE/dx では 20.5 %、42.7° で一番良い)。ToT 補正の有無による Pe の差も小さくなった(2 mm 以内 63 %、前は 49 %)。
+- ETCC_CutComparison: 20261116 の全カット後の ARM の中央値 13.8°(前 15.4°)、20261115 は 29.1°(前 29.0°)。
+- `scripts/analysis/try_pca_coincidence.py` の事象数 4957 の固定の確認を、監査ファイルの事象数の確認に変えた(今の既定では 4956)。
