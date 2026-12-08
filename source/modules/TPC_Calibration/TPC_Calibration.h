@@ -3,10 +3,13 @@
 
 #include <anlnext/BasicModule.hh>
 #include <sstream>
+#include <vector>
+#include <TTree.h>
 
 #include "SaveFile.h"
 #include "ReadData.h"
 #include "CalcFADC.h"
+#include "EnergyCorrection.h"
 
 using namespace anlnext;
 
@@ -23,9 +26,15 @@ class TPC_Calibration : public BasicModule {
   ANLStatus mod_finalize() override;
 
   double    Get_Energy()  const {return Energy;};
-  
-  
+
  private:
+  static constexpr int  kStrips = 128*12;   // strips per side (ReadData Track_A/C x axis)
+  static constexpr int  kClockBins = 1024;  // clock bins of Track_A/C; larger clocks share the overflow row
+  struct Cell { int row; int strip; int count; };
+  void BuildCells(const std::vector<ReadData::Hit>& hits, std::vector<Cell>& cells);
+  std::vector<int>      cell_keys_;
+  std::vector<Cell>     cells_a_, cells_c_;
+
   const ReadData       *RawData = nullptr;
   const CalcFADC       *Q_TPC = nullptr;
 
@@ -35,9 +44,16 @@ class TPC_Calibration : public BasicModule {
   std::vector<int>      HitPanel;
   std::vector<double>   cal_a, cal_b;
   TH2D                 *Image_XY;
+  // TH2D                 *Image_XYZ;
   TH2C                 *Coinci_A, *Coinci_C;
   std::string           PrmFile;
+  std::string           energy_correction_file_;
+  TPCEnergyCorrection   energy_correction_;
+  TH1D*                 Spectrum_Gain = nullptr;
   bool                  no_cal_data;
+  bool                  Coinci_TH;
+  bool                  Image_XY_TH;
+  bool                  Spectrum_TH;
   TH1D                 *Spectrum;
 };
 

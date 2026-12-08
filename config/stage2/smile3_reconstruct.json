@@ -1,0 +1,238 @@
+{
+  "_comment": [
+    "SMILE-3 ETCC: ReadData -> PSA_* (scintillator) -> CalcFADC -> TPC_Calibration -> PSA_Event -> TOT_Skewness -> Reconstruct.",
+    "PSA_* come before CalcFADC (any module that returns AS_SKIP stops the later ones for that event; CalcFADC and TPC_Calibration do not skip; TPC_Calibration sets the evs TPC_Ee_Valid). TOT_Skewness skips events without anode or cathode hits, so it is just before Reconstruct. Reconstruct writes events with PSA_SingleHit and TPC_Ee_Valid; the track branches (has_track = 1) need TOT_Ve_TRA.",
+    "PSA_ReadData follows the events of ReadData (sync_tpc). --data-dir changes ReadData.data_dir and PSA_ReadData.data_dir; --extra-data-dir adds the other storage of a split run.",
+    "Uses calib/psa/energy_haNN.csv and calib/psa/geometry.csv; hits of blocks without them are not used by PSA_Event.",
+    "Ke is the charge [ADU] while TPC_Calibration.NoCalData is true (no SMILE-3 TPC gain map yet): the angles are then not physical.",
+    "The TPC positions (TOT_Skewness, panel layout around the uPIC centre) and the PSA geometry (X: E, Y: S, Z: down) are not yet checked to be the same frame."
+  ],
+  "chain": [
+    "ReadData",
+    "PSA_ReadData",
+    "PSA_CalcFADC",
+    "PSA_CenterGravity",
+    "PSA_Calibration",
+    "PSA_TreeWriter",
+    "CalcFADC",
+    "TPC_Calibration",
+    "PSA_Event",
+    "TOT_Skewness",
+    "ElectronDirectionPCA",
+    "Reconstruct"
+  ],
+  "parameters": {
+    "ReadData": {
+      "data_dir": "",
+      "extra_data_dirs": [],
+      "reverse_TPC": false,
+      "TPC_Only": true,
+      "event_id": true,
+      "_doc": {
+        "data_dir": "1 ラン分の生データ(tpc_enc_a<ボード>_<番号>.raw, tpc_enc_c<ボード>_<番号>.raw)のディレクトリ。空にしておき、run_chain.py の --data-dir で指定する",
+        "reverse_TPC": "true: エンコーダーのストリップのビットの並びを反転して読む",
+        "TPC_Only": "true: TPC だけを読む",
+        "event_id": "イベント ID に使うもの。true: トリガーカウンタ(N_trg)、false: N_gso & 0x1fffffff",
+        "extra_data_dirs": "ほかにも TPC のエンコーダーのファイル(tpc_enc_*.raw)があるディレクトリ(同じランの別の storage。例 data_dir が calltt のとき killua/<ラン>)。ボードごとに、data_dir、extra_data_dirs の順で最初にファイルのあるディレクトリから読む(同じボードが 2 か所にあれば警告して最初の方)。run_chain.py の --extra-data-dir でも足せる",
+        "root_file": "後段解析に使うRawTreeWriterのROOTファイル。空なら生データを読む。指定時はdata_dir・extra_data_dirsを使わない。TPCは全波形・ヒット保存、PSAはRawTreeWriterでPSA生情報を保存したROOTが必要"
+      },
+      "root_file": ""
+    },
+    "CalcFADC": {
+      "base_window": 30.0,
+      "threshold": 20.0,
+      "_units": {
+        "base_window": "samples (20 ns each)",
+        "threshold": "ADU (above the baseline)"
+      },
+      "_doc": {
+        "base_window": "ベースライン(波形の最初のこのサンプル数の平均)[samples, 1 サンプル 20 ns]",
+        "threshold": "電荷として積分するサンプルの閾値(ベースラインからの高さ)[ADU]"
+      }
+    },
+    "TPC_Calibration": {
+      "NoCalData": false,
+      "ParameterFile": "{repo}/calib/tpc/gain_map.dat",
+      "Coinci_TH": false,
+      "Image_XY_TH": false,
+      "Spectrum_TH": false,
+      "_doc": {
+        "NoCalData": "true: ゲインマップを使わず、エネルギー = 電荷 [ADU] とする(ParameterFile は読まない)。false のときは ParameterFile にゲインマップ(E = Ka Q + Kb)を指定する",
+        "ParameterFile": "ゲインマップ(ch 組ごとの E = Ka Q + Kb、4 列)。TPC_GainMap.ipynb で作る。NoCalData: false のときだけ読む",
+        "Coinci_TH": "true: アノードとカソードが同じクロック・同じパネル(384 ストリップごと)で鳴ったヒット(ストリップ × クロック)の図 Coinci_A / Coinci_C を作る(イベントごとに作り直す)",
+        "Image_XY_TH": "true: 同時ヒットのアノード × カソードの位置の図 Image_XY を作る",
+        "Spectrum_TH": "true: エネルギーのスペクトル Spectrum(0–400 keV、2000 ビン)を作る。NoCalData: true のときは中身が電荷 [ADU] なので、範囲に入らないことが多い",
+        "energy_correction_file": "ゲインマップ適用後のTPC全体エネルギーを補正するファイル。空なら補正なし。NoCalData=falseが必要。3ピーク間は二次式、範囲外は端点の接線、負の補正値は0。TPC_EnergyCalibration.ipynbで作成する"
+      },
+      "energy_correction_file": "{repo}/calib/tpc/tpc_energy_correction.dat"
+    },
+    "PSA_ReadData": {
+      "data_dir": "",
+      "extra_data_dirs": [],
+      "recursive": false,
+      "sync_tpc": true,
+      "save_hit_pattern": true,
+      "_doc": {
+        "data_dir": "1 ラン分の生データ(ha<ボード>_<番号>.dat)のディレクトリ。.dat が無い番号は .dat.tmp を読む。TPC と同じランのディレクトリ(--data-dir で ReadData.data_dir と一緒に変わる)。空にしておき、run_chain.py の --data-dir で指定する",
+        "extra_data_dirs": "ほかにも HA のファイルがあるディレクトリ(同じランの別の storage ノード、例 storage_g0/<ラン>)。同じボードのファイルが複数のディレクトリにあれば、番号でまとめて読む(同じ番号が 2 つあれば警告して 1 つだけ)",
+        "recursive": "true: data_dir と extra_data_dirs のサブディレクトリも探す(長いランで part0, part1, … に分かれたもの。UVSOR の 20261103_run12 など)",
+        "sync_tpc": "true: チェーンに ReadData があれば、そのイベント(トリガーカウンタ、ReadData.event_id = true)に合わせて読む。ReadData が無いときは HA のボード同士をトリガーカウンタでそろえる",
+        "save_hit_pattern": "true: ボード × ch のヒット数(PSA_ReadData/HitPattern)を保存する",
+        "root_file": "後段解析に使うRawTreeWriterのROOTファイル。空なら生データを読む。指定時はdata_dir・extra_data_dirsを使わない。TPCは全波形・ヒット保存、PSAはRawTreeWriterでPSA生情報を保存したROOTが必要"
+      },
+      "root_file": ""
+    },
+    "PSA_CalcFADC": {
+      "pedestal_samples": 23,
+      "window_front": 4,
+      "window_back": 9,
+      "fixed_window": false,
+      "fixed_start": 25,
+      "fixed_stop": 41,
+      "psa_param_file": "{repo}/calib/psa/psa_param.csv",
+      "save_spectra": true,
+      "hg_max": 400000.0,
+      "lg_max": 100000.0,
+      "spec_bins": 400,
+      "_units": {
+        "pedestal_samples": "samples",
+        "window_front": "samples",
+        "window_back": "samples",
+        "fixed_start": "sample index (0-49)",
+        "fixed_stop": "sample index (0-49)",
+        "hg_max": "ADC x sample",
+        "lg_max": "ADC x sample"
+      },
+      "_doc": {
+        "pedestal_samples": "ペデスタル(波形の最初のこのサンプル数の平均、信号ごと)",
+        "window_front": "積分の窓の始まり: ピーク(LG の和が最大のサンプル)のこのサンプル数前",
+        "window_back": "積分の窓の終わり: ピークのこのサンプル数後",
+        "fixed_window": "true: ピークによらず fixed_start から fixed_stop まで積分する(psa_decode.py の --constpeak)",
+        "fixed_start": "fixed_window のときの積分の始まり",
+        "fixed_stop": "fixed_window のときの積分の終わり",
+        "psa_param_file": "温度センサーの較正(HA 列が ha<NN> の行の TL..BR _A, _B)。無いボードは psa_decode.py の既定値",
+        "save_spectra": "true: ボードごとの hg, lg スペクトル(HG_haNN, LG_haNN、ch ごと)を保存する",
+        "hg_max": "hg スペクトルの上限",
+        "lg_max": "lg スペクトルの上限",
+        "spec_bins": "hg, lg スペクトルのビン数"
+      }
+    },
+    "PSA_CenterGravity": {
+      "save_maps": true,
+      "map_peak_id_min": 0,
+      "map_skip_saturated": true,
+      "map_hg_min": 0.0,
+      "_units": {
+        "map_peak_id_min": "sample index",
+        "map_hg_min": "ADC x sample"
+      },
+      "_doc": {
+        "save_maps": "true: ボード・ch ごとの x_hg-y_hg の図(Map_haNN_chC)を保存する",
+        "map_peak_id_min": "図に入れるヒットの peak_id の下限(HA_cal で時刻のずれた信号を除くなら 25 前後、grid_spect.py は 25 より大)",
+        "map_skip_saturated": "true: 飽和したヒットを図に入れない",
+        "map_hg_min": "図に入れるヒットの hg の下限"
+      }
+    },
+    "PSA_Calibration": {
+      "position_dir": "{repo}/calib/psa",
+      "energy_dir": "{repo}/calib/psa",
+      "temp_gain_dir": "",
+      "save_maps": true,
+      "hg_max": 400000.0,
+      "hg_bins": 400,
+      "energy_max": 1000.0,
+      "energy_bins": 1000,
+      "_units": {
+        "hg_max": "ADC x sample",
+        "energy_max": "keV"
+      },
+      "_doc": {
+        "position_dir": "position_ha<NN>.csv(peak_search.py の出力、ch ごとに 64 点)を置いたディレクトリ。無いボードはピクセルを求めない",
+        "energy_dir": "energy_ha<NN>.csv(ch,n,m,p0,p1。energy = p0 + p1 × hg_corr。scripts/calib/make_psa_energy.py で作る)を置いたディレクトリ。無いボードは energy = -1",
+        "temp_gain_dir": "temp_gain_ha<NN>.csv(ch,temp,gain。scripts/calib/make_psa_temp_gain.py で作る)を置いたディレクトリ。hg_corr = hg / gain(T)、T はボードの温度センサー 6 個の平均、gain は行の間を直線でつなぎ、範囲の外は端の値。基準の温度(gain = 1)は表の中にある(ボードごと)。表が無いボードは直さない(hg_corr = hg)",
+        "save_maps": "true: 補正後の位置の図(Corrected_haNN_chC)、ピクセルごとの hg_corr スペクトル(PixelHG_haNN)、エネルギーのスペクトルを保存する",
+        "hg_max": "PixelHG の hg_corr の上限",
+        "hg_bins": "PixelHG の hg_corr のビン数",
+        "energy_max": "エネルギーのスペクトルの上限",
+        "energy_bins": "エネルギーのスペクトルのビン数"
+      }
+    },
+    "PSA_TreeWriter": {
+      "save_waveform": false,
+      "_doc": {
+        "save_waveform": "true: 波形(50 サンプル × HG0-3, LG0-3 の生の ADC 値)も adc[400] に保存する"
+      }
+    },
+    "PSA_Event": {
+      "geometry_file": "{repo}/calib/psa/geometry.csv",
+      "energy_min": 0.0,
+      "save_hists": true,
+      "_units": {
+        "energy_min": "keV"
+      },
+      "_doc": {
+        "geometry_file": "ブロック(board, ch)ごとの位置と向き(board,ch,x0,y0,z0,ux,uy,uz,vx,vy,vz,pitch)。ピクセル (n, m) の吸収点 = (x0,y0,z0) + pitch((n-4.5)u + (m-4.5)v) [mm]。書き方は config/README.md",
+        "energy_min": "このエネルギーより大きいヒットだけ使う(ピクセルとエネルギーがあり、geometry_file にあるブロックのヒット)",
+        "save_hists": "true: 使ったヒットの数(NHits)と 1 ヒットのイベントのエネルギー(SingleHitEnergy)を保存する"
+      }
+    },
+    "TOT_Skewness": {
+      "pitch_x_mm_per_strip": 0.4,
+      "pitch_y_mm_per_strip": 0.4,
+      "pitch_z_mm_per_clock": 0.383,
+      "clock_offset": 85.0,
+      "z_gem_mm": 5.0,
+      "drift_velocity_file": "{repo}/calib/tpc/drift_velocity.dat",
+      "flag_pixel_cut": false,
+      "flag_save_cloud": false,
+      "tot_correction": true,
+      "coincidence_window_clock": 4.0,
+      "plane_hits": true,
+      "_units": {
+        "pitch_x_mm_per_strip": "mm/strip",
+        "pitch_y_mm_per_strip": "mm/strip",
+        "pitch_z_mm_per_clock": "mm/clock",
+        "clock_offset": "clock",
+        "z_gem_mm": "mm",
+        "coincidence_window_clock": "clock"
+      },
+      "_doc": {
+        "pitch_x_mm_per_strip": "アノードのストリップの間隔(x)[mm/strip]",
+        "pitch_y_mm_per_strip": "カソードのストリップの間隔(y)[mm/strip]",
+        "pitch_z_mm_per_clock": "ドリフト速度。drift_velocity_file が無いときだけ使う。z = pitch_z × (クロック − clock_offset) + z_gem_mm。既定値0.383は仮値。測定に対応する較正ファイルを指定する [mm/clock]",
+        "clock_offset": "GEM 面で電離した電子が届くクロック。drift_velocity_file が無いときだけ使う。既定値85は仮値。測定に対応する較正ファイルを指定する[clock]",
+        "flag_pixel_cut": "true: PixelMask で選んだピクセルを除く(今の PixelMask は除くピクセルが無く、h_cut_pixel に詰めるだけ)",
+        "flag_save_cloud": "true: 飛跡の点群(cloud_x, cloud_y, cloud_z)を tot_skewness ツリーに保存する(run_script/plot_track3d.py で描く)",
+        "z_gem_mm": "GEM 面の z(μ-PIC からの距離)。SMILE-3 は 5 mm(GEM 1 枚。2 枚目の GEM を入れた構成では 10 mm で、CAD の値はこちら)。ドリフト長(μ-PIC から天板まで)は 317 mm [mm]",
+        "drift_velocity_file": "ドリフト速度の較正ファイル(calib/tpc/。\"clock_offset <クロック>\" と \"velocity <mm/クロック>\" の 2 行、# はコメント)。空なら pitch_z_mm_per_clock と clock_offset を使い、較正ファイルが要ると警告を出す。SMILE-3 の値は calib/tpc/drift_velocity.dat(20261115_run03 の ETCC ランから。天板側の端がなだらかで確認には通っていない)",
+        "tot_correction": "true: ストリップごとに続いたクロックを 1 つの区間にまとめ、ToT 補正したクロック(アノード clock_min + 1.28996 + 0.432939 × ToT、カソード clock_min + 0.69759 + 0.417947 × ToT。SMILE-2+ の係数)を 1 点にする(SMILE_tool_box と同じ)。false: 補正せず、各ヒット(ストリップ, クロック)をそのまま 1 点にする(点が数十倍になる。縦に長い飛跡が縮まない)",
+        "coincidence_window_clock": "アノードとカソードの点を組にするクロックの差の上限 [clock]。ToT 補正ありは 4(SMILE_tool_box)。tot_correction = false では 0(同じクロック)が目安",
+        "plane_hits": "true(既定、SMILE_tool_box と同じ): スキューネス(Pe の端)を生のヒット(ストリップ・クロックごと。ストリップの ToT で重み付けされる)から、向きの直線 fit を面ごとのヒット(x–z、y–z。アノード × カソードの組み合わせの偽の点を含まない)で、向きの符号を生のアノードのヒットの z で決める。面 0、2 はアノード = x、カソード = y、面 1、3 は逆。false: 3 つとも 3 次元の点(アノード × カソードの組)で決める(2026-12-01 までの EricaNext。ToT 補正ありでは ToT の重みが消え、偽の点で fit が水平に寄る)"
+      }
+    },
+    "ElectronDirectionPCA": {
+      "radius_mm": 10.0,
+      "min_points": 3,
+      "_units": {
+        "radius_mm": "mm"
+      },
+      "_doc": {
+        "_": "反跳電子の向きを、TOT_Skewness の飛跡の点のうち散乱点 Pe から radius_mm 以内の点の 3 次元の主成分分析で出す(点と直線の距離の 2 乗和を最小にする直線。TOT_Skewness の向きは z を x、y の関数とする 2 つの直線の fit)。向きは Pe から使った点の重心へ向かう側。ツリー ElectronDirectionPCA/pca(tot_skewness と同じ行)に Ve、使った点の数、共分散の固有値、linearity(最大の固有値 / 和)を書く。Reconstruct で使うのは electron_direction が ElectronDirectionPCA のときだけ",
+        "radius_mm": "Pe を中心にした球の半径。この中の点で主成分分析をする [mm]",
+        "min_points": "向きを出すのに要る点の数の下限。少なければ向きなし(has_ve = 0)"
+      }
+    },
+    "Reconstruct": {
+      "source_position": [],
+      "_units": {
+        "source_position": "mm"
+      },
+      "_doc": {
+        "_": "PSA_SingleHit(使ったヒットが 1 つ)かつ TPC_Ee_Valid のイベントで、Eg = PSA のエネルギー、Pg = 吸収点、Ke = TPC_Calibration のエネルギーから single_hit の TTree を作る。TOT_Skewness があれば、飛跡(Pe、Ve)から幾何の α(cos_alpha_geo = Vg·Ve、Vg = Pg − Pe の単位ベクトル)と、入射ガンマ線の方向 Vi(線源から検出器へ向かう単位ベクトル)も出す。飛跡が無いイベントは has_track = 0 で、それらの値は 0xffffffff",
+        "source_position": "線源の位置 [mm](検出器の座標系、3 つの値)。書くと ARM(cos_arm、arm [deg])と SPD(spd [deg])も出す。空なら出さない",
+        "electron_direction": "反跳電子の向き Ve を出すモジュール。TOT_Skewness(既定。z(x)、z(y) の直線の fit)か ElectronDirectionPCA(Pe の周りの点の 3 次元の主成分分析)。Pe はどちらも TOT_Skewness"
+      },
+      "electron_direction": "TOT_Skewness"
+    }
+  }
+}

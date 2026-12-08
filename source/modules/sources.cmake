@@ -1,12 +1,26 @@
 set(SUB_DIRS
   SaveFile
   ReadData
-  HA_CenterGravity
-  HA_Calc
   CalcFADC
   TPC_Calibration
   TOT_Skewness
+  ElectronDirectionPCA
   Reconstruct
+  RawTreeWriter
+  PSA_ReadData
+  PSA_CalcFADC
+  PSA_CenterGravity
+  PSA_Calibration
+  PSA_TreeWriter
+  PSA_Event
+  smile2p/ReadData_2p
+  smile2p/CalcFADC_2p
+  smile2p/TPC_Calibration_2p
+  smile2p/TOT_Skewness_2p
+  smile2p/HA_CenterGravity_2p
+  smile2p/HA_Calc_2p
+  smile2p/Reconstruct_2p
+  smile2p/RawTreeWriter_2p
 )
 
 foreach(dir ${SUB_DIRS})
