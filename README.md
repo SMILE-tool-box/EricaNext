@@ -27,6 +27,7 @@ SMILE-3 の検出器の構成(μ-PIC の 4 分割、ストリップ 0.4 mm、MPP
   - [1. ANLnext を入れる](#1-anlnext-を入れる)
   - [環境を確認する](#環境を確認する)
   - [2. EricaNext をビルドする](#2-ericanext-をビルドする)
+  - [以前の main(2998ea7)から移る人へ](#以前の-main2998ea7から移る人へ)
 - [データの置き場所](#データの置き場所)
 - [リポジトリの構成](#リポジトリの構成)
 
@@ -369,6 +370,19 @@ make -j8 && make install
 | `make -j8` | ビルドの並列数。使うコア数に合わせて変える |
 
 `USE_PYTHON` は `source/CMakeLists.txt` で `ON` になっているので指定は要りません。
+
+### 以前の main(2998ea7)から移る人へ
+
+ビルドの手順と必要なライブラリは以前の main と同じです。`git pull` のあと、上と同じコマンドでビルドし直してください(`build_ericanext.sh` は `build/` と `install/` を作り直します)。
+自分で書いたスクリプトや設定で、次のモジュール・パラメータを使っている場合は書き換えが必要です。
+
+| 以前の main | 今 |
+| --- | --- |
+| `HA_CenterGravity`, `HA_Calc` | 削除。SMILE-2+ 用は `smile2p/` の `HA_CenterGravity_2p`, `HA_Calc_2p`(`ReadData_2p` など SMILE-2+ 用の一式と、設定例 [`config/smile2p/`](config/smile2p/) もある)。SMILE-3 の HA は `PSA_ReadData` → `PSA_CalcFADC` → `PSA_CenterGravity` → `PSA_Calibration`([`config/stage2/smile3_reconstruct.json`](config/stage2/smile3_reconstruct.json) の `chain`) |
+| `ReadData` の `save_track_png`, `save_fadc_png`, `save_fadc_a_filter`, `save_fadc_c_filter`, `fadc_a_filter_min/max`, `fadc_c_filter_min/max` | 削除(設定するとエラーで止まる)。飛跡や波形の図は第1段階の ROOT から後段のスクリプトで描く([`run_script/README.md`](run_script/README.md)) |
+| `TOT_Skewness` の既定 | `plane_hits = true` などのパラメータが増え、既定の再構成が変わった。同じ設定でも電子の向き(`Ve`)は以前と一致しない |
+
+ビルドのあとは `python3 scripts/env/check_environment.py --mode all` で環境を確認できます。
 
 ---
 

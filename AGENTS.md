@@ -319,3 +319,5 @@ TPCのTOT座標の面番号（strip/384）は0:(+X,-Y)、1:(+X,+Y)、2:(-X,+Y)�
 - ETCC_TrackDirection: 全カット後、今の既定と ToT 補正なし + 直線 fit はほぼ同じ(線源から 20° 以内 22.3 % と 22.4 %、r50 41.8° と 40.9°、ARM の中央値 13.8° と 10.1°、事象 4191 と 3251)。補正なし + PCA は 20.0 %、r50 47.6°(fiducial + dE/dx では 20.5 %、42.7° で一番良い)。ToT 補正の有無による Pe の差も小さくなった(2 mm 以内 63 %、前は 49 %)。
 - ETCC_CutComparison: 20261116 の全カット後の ARM の中央値 13.8°(前 15.4°)、20261115 は 29.1°(前 29.0°)。
 - `scripts/analysis/try_pca_coincidence.py` の事象数 4957 の固定の確認を、監査ファイルの事象数の確認に変えた(今の既定では 4956)。
+
+2026-12-08: GitHub の main を feature-restructure(6c5654c)に一度 fast-forward したあと、2998ea7 に戻した(main への取り込みはプルリクエスト経由で行う)。以前の main で入れた人向けの確認: まっさらな clone(6c5654c)で以前の README の手順のままビルドでき、`smile3_reconstruct --root-input`(20261115 run03、2 万イベント)が通った。README に「以前の main(2998ea7)から移る人へ」(なくなった `HA_CenterGravity`/`HA_Calc`、`ReadData` の描画パラメータ、`TOT_Skewness` の既定の変更)を追加。`scripts/env/check_environment.py` が改名前の `TPC_RawTreeWriter` を探して常に NG になっていたのを `RawTreeWriter` に直した。
