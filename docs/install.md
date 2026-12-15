@@ -53,7 +53,7 @@ EricaNext は、Python を次の 2 つの用途に使います。
 - **チェーンを流す Python**: `run_chain.py` を動かします。ANLNext と、ビルドした `EricaPy` を読み込みます。`EricaPy` はビルドに使った Python でしか読み込めません。
 - **解析の Python**: ノートブックと `scripts/` のスクリプトを動かします。PyROOT・numpy・scipy・matplotlib・Jupyter を使います。
 
-ふつうは 1 つの Python で両方をまかなえるので、上のコマンドのままで構いません(`python3` を両方の用途として確かめます)。
+ふつうは 1 つの Python で両方をまかなえます。そのときは、Python を指定せずに `python3 scripts/env/check_environment.py --mode all` とすれば、`python3` を両方の用途として確かめます。
 
 ANLNext を入れた Python に PyROOT が無いときなどは、用途ごとに別の Python を使えます(例: チェーンは conda の Python、解析は PyROOT の入ったシステムの Python)。
 そのときは、確認にも 2 つの Python のパスを渡します。
