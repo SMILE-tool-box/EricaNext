@@ -6,11 +6,9 @@
 - [以前の main(2998ea7)から移る人へ](#以前の-main2998ea7から移る人へ)
 - [モジュールの名前を変えた(2026-12-15)](#モジュールの名前を変えた2026-12-15)
 - [PSA の ch の番号](#psa-の-ch-の番号)
-- [ランの指定](#ランの指定)
 - [raw ROOT を NAS に直接書かない](#raw-root-を-nas-に直接書かない)
 - [較正ファイル](#較正ファイル)
 - [前の名前のファイル・なくなったパラメータ](#前の名前のファイルなくなったパラメータ)
-- [ノートブックの出力を使い回すとき](#ノートブックの出力を使い回すとき)
 
 ## 以前の main(2998ea7)から移る人へ
 
@@ -49,13 +47,6 @@ EricaNext の PSA の ch は、2026-11-20 から **ADC 番号**(1, 2, 4, 8, 16, 
 - raw ROOT(`PSA_RawTreeWriter/run_info`)の `schema_version` が 2 なら ch = ADC 番号、1(2026-11-19 までに作ったもの)なら ch = 5 − ADC 番号です。`PSA_ReadData` は schema 1 のファイルを読むときに ch を付け替える(警告を 1 行出す)ので、前の raw ROOT はそのまま使えます。
 - 処理済みのツリー(`PSA_TreeWriter/psa`)は、同じディレクトリに `ch_numbering`(TNamed)があれば ch = ADC 番号です。無いもの(2026-11-19 までに作ったもの)は ch = 5 − ADC 番号なので、較正ファイルを作るのに使わないでください(`make_psa_*.py` はツリーの `ch` をそのまま使います)。
 
-## ランの指定
-
-- SMILE-3 の設定ファイルの `TPC_ReadData.data_dir`・`PSA_ReadData.data_dir` は空にしてあります。`--data-dir` も `--root-input` も無いと、`run_chain.py` はエラーで止まります(付け忘れて別のランを処理しないため)。
-- 1 つのランのファイルは、FM では 2 つの storage(`calltt` = storage_g0、`killua` = storage_g1)に分かれています。片方を `--data-dir`、もう片方を `--extra-data-dir` に渡します。コピーして 1 つのフォルダに集める必要はありません。`--extra-data-dir` は何回でも指定できます。
-- `--extra-data-dir` は**同じランの分かれた先**を指定するものです。違うランは、ランごとに raw ROOT を作ってください。`--root-input` も 1 回に 1 ファイル(1 ラン)です。
-- ETCC の再構成(`smile3_reconstruct`)には、TPC と PSA の両方を保存した raw ROOT(`smile3_etcc_raw` の出力)が要ります。
-
 ## raw ROOT を NAS に直接書かない
 
 NAS に直接書いた大きな raw ROOT に、0 で埋まった穴ができたことがあります(2026-11-17、124 GB のファイルに 1〜2 kB の穴が 3 か所)。ROOT はそこを読めません。
@@ -73,9 +64,3 @@ NAS に直接書いた大きな raw ROOT に、0 で埋まった穴ができた�
 - TPC の raw ROOT を保存するモジュールの名前は、`RawTreeWriter_sm3` → `TPC_RawTreeWriter` → `RawTreeWriter`(TPC と PSA をまとめた)と変わりました。保存のパス(`TPC_RawTreeWriter/raw` など)は変えていないので、前に作った raw ROOT もそのまま読めます(`scripts/` のスクリプトは古い名前の ROOT も見分けて読む)。
 - `TPC_ReadData` から、飛跡・波形の積算、閾値による選別、PNG の保存(`Image_A_C`、`FADC_TH`、`save_track_png`、`save_fadc_png`、`save_fadc_*_filter` など)をなくしました。設定ファイルや `--set` に残っているとエラーで止まるので、取り除いてください。図は第 1 段階の raw ROOT を読むスクリプト・ノートブックで描きます(飛跡の積算は [TPC_DriftVelocity](../tutorials/4_MakeCalibration/TPC_DriftVelocity.ipynb)、イベントごとの飛跡・波形は [TPC_ReadData](../tutorials/1_DataIO/modules/1_TPC_ReadData/TPC_ReadData.ipynb))。
 - `RawTreeWriter` の `save_hits`・`save_fadc`・`save_threshold` もなくしました(全ヒット・全波形を必ず保存する)。
-
-## ノートブックの出力を使い回すとき
-
-ノートブックは、パラメータを変えて流すところを、2026-12-15 から「設定ファイルを写して書き換えたものを渡す」形にしました(前は `--set`)。結果は同じです。
-`PSA_Energy`(`scripts/calib/parallel_chain.py`)と `TPC_EnergyCalibration` は、出力を使い回す前にコマンドが前と同じかを確かめるので、前に作った出力があるフォルダで流し直すと「条件が違う」と止まります。別の出力先にするか、前の出力を消してから流してください。
-

@@ -60,35 +60,7 @@ TPC だけなら `smile3_tpc_raw`、TPC と PSA は `smile3_etcc_raw` で作り�
 
 ## 解析のスクリプト
 
-ノートブックの中で使っているスクリプトは、コマンドラインからも流せます。下の `python3` は、PyROOT・numpy・matplotlib の入った Python のことです(チェーンを流す Python と違うときは、そのパスに置き換える)。
-
-### ETCC のカット比較(`scripts/analysis/compare_etcc_cuts.py`)
-
-再構成の ROOT の `Reconstruct/single_hit` と `TOT_Skewness/tot_skewness` から、カットの段ごと(追加なし、fiducial、dE/dx、両方、両方 + α)のエネルギースペクトル、方向図、線源の位置からの ARM と SPD を描きます。手順と図は [ETCC_CutComparison](3_Reconstruction/ETCC_CutComparison.ipynb)。
-
-```bash
-python3 scripts/analysis/compare_etcc_cuts.py 'recon/*.part*.root' \
-  --out figures/etcc --src 0 0 -152 --label '20261115 run03' --alpha 0.5 --bins 24
-```
-
-- `--src` は線源の位置(検出器の座標 [mm])。方向図・ARM・SPD は E0 = 630〜700 keV(`--emin` / `--emax`)、スペクトルは E0 で絞らない。Eg の追加のカットはしない。
-- fiducial は、飛跡全体が外壁・ドリフト領域の両端から `--margin`(既定 5 mm)内側にあること。dE/dx は SMILE-2+ と同じ 2 気圧の帯と飛程の上限 270 mm(`--len-scale` 既定 1.0。SMILE-3 で最適化したものではない)。
-- `--projection zenith`(既定、天頂角を半径にする)か `lambert`(Lambert 正積)。正確な式・入力・残った事象の数は出力の `selection_summary.json`。
-- `evt_id`・`track_min`・`track_max` の無い古い ROOT は再構成し直す(追加のカットなしの図だけなら `--baseline-only`)。TPC と PSA は同じ座標系と仮定している。
-
-### 電子の向きの決め方の比較(`scripts/analysis/compare_electron_direction.py`)
-
-同じランを 2 通りに再構成した出力(reference と test)から、電子の向きの決め方ごとに、カットの段ごとの方向図・SPD・ARM を比べます。手順と結果は [ETCC_TrackDirection](3_Reconstruction/ETCC_TrackDirection.ipynb)。
-
-```bash
-python3 scripts/analysis/compare_electron_direction.py \
-  --reference 'recon_ref/run03/*.root' --test 'recon_test/run03/*.root' \
-  --reference 'recon_ref/run06/*.root' --test 'recon_test/run06/*.root' \
-  --src -380 -1090 -1412 --label '20261116 run03+06' --out figures/direction
-```
-
-- reference は今の既定、test は `TPC_TOT_Skewness.tot_correction = false`、`coincidence_window_clock = 0`、`Reconstruct.electron_direction = TPC_ElectronDirectionPCA` で再構成したもの。
-- `--reference` と `--test` はランごとに組で渡す。出力は `direction_comparison.png` と `direction_summary.json`。
+ノートブックの中で使っているスクリプトは、コマンドラインからも流せます。一覧と使い方は [scripts/README.md](../scripts/README.md) にあります。
 
 ## 準備
 
@@ -102,7 +74,8 @@ python3 scripts/analysis/compare_electron_direction.py \
 
    | 使うノートブック | データ | 場所(冒頭のセルで書き換える) |
    | --- | --- | --- |
-   | PSA のモジュール、4_MakeCalibration | 2026-11-03 の UVSOR の HA_cal(Cs-137 の `20261103_run01`〜`11`、Co の `run12`) | `DATA = /mnt/d/UVSOR2026_late`。解析用の計算機の D ドライブ |
+   | PSA のモジュール(2〜6) | 2026-11-03 の UVSOR の HA_cal(`20261103_run01`) | `DATA = /mnt/d/UVSOR2026_late`。解析用の計算機の D ドライブ |
+   | 4_MakeCalibration の PSA | 20261115 の HA_cal の raw ROOT(Cs-137 の run04〜06、Co-60 の run07) | `RAW_CS`、`RAW_CO`(`smile3_psa_raw` で作った raw ROOT のパス) |
    | TPC のモジュール(1, 7, 8, 9, 12) | 2026-06-23 の TPC_cal(`run_20260623T072649Z`、23 ボード、約 4 GB) | `RUN_DIR`(`<書き換え>`。ランのディレクトリ `run_20260623T072649Z`) |
    | 10_PSA_Event、11_Reconstruct | 2026-11-02 の ETCC(`20261102_run04`、TPC + PSA) | `DATA = /mnt/nas_eureka/SMILE-3FM_data`。研究室の NAS |
 

@@ -36,6 +36,13 @@ python3 run_script/run_chain.py <設定> (--data-dir <ラン> | --root-input <ra
 | `--compression <値>` | ROOT の圧縮(100 × アルゴリズム + レベル。505 = zstd 5)。-1 は ROOT の既定 |
 | `--set モジュール.パラメータ=値` | パラメータをその場だけ上書きする(下の「その場で値を試す」) |
 
+### ランの指定
+
+- SMILE-3 の設定ファイルの `TPC_ReadData.data_dir`・`PSA_ReadData.data_dir` は空にしてあります。`--data-dir` も `--root-input` も無いと、`run_chain.py` はエラーで止まります(付け忘れて別のランを処理しないため)。
+- 1 つのランのファイルは、FM では 2 つの storage(`calltt`、`killua`)に分かれています(どちらに何があるかは [docs/data_format.md](../docs/data_format.md#生データのファイル))。片方を `--data-dir`、もう片方を `--extra-data-dir` に渡します。コピーして 1 つのフォルダに集める必要はありません。`--extra-data-dir` は何回でも指定できます。
+- `--extra-data-dir` は**同じランの分かれた先**を指定するものです。違うランは、ランごとに raw ROOT を作ってください。`--root-input` も 1 回に 1 ファイル(1 ラン)です。
+- ETCC の再構成(`smile3_reconstruct`)には、TPC と PSA の両方を保存した raw ROOT(`smile3_etcc_raw` の出力)が要ります。
+
 ### 終了コード
 
 - 0: データを最後まで読んだとき、`-n` で止めたとき。

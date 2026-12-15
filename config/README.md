@@ -7,26 +7,21 @@
 
 モジュールの順番とパラメータはすべて設定ファイルに書き、スクリプトには書きません。新しい解析の組み方を作るときは、ここに設定ファイルを足します。
 
-## 第1段階：生データの保存（stage1/）
+## 設定ファイルの一覧
 
-| ファイル | チェーン |
-| --- | --- |
-| [`smile3_etcc_raw.json`](stage1/smile3_etcc_raw.json) | `TPC_ReadData → PSA_ReadData → RawTreeWriter` |
-| [`smile3_tpc_raw.json`](stage1/smile3_tpc_raw.json) | `TPC_ReadData → RawTreeWriter` |
-| [`smile3_psa_raw.json`](stage1/smile3_psa_raw.json) | `PSA_ReadData → RawTreeWriter` |
-
-## 第2段階：ROOTから解析（stage2/）
-
-`--root-input` で第1段階のROOTを指定します。
-
-| ファイル | チェーン |
-| --- | --- |
-| [`smile3_reconstruct.json`](stage2/smile3_reconstruct.json) | `TPC_ReadData → PSA_ReadData → PSA_CalcFADC → PSA_CenterGravity → PSA_Calibration → PSA_TreeWriter → TPC_CalcFADC → TPC_Calibration → PSA_Event → TPC_TOT_Skewness → TPC_ElectronDirectionPCA → Reconstruct` |
-| [`smile3_tpc_energy.json`](stage2/smile3_tpc_energy.json) | `TPC_ReadData → TPC_CalcFADC → TPC_Calibration`（全イベントのエネルギースペクトル。ゲインマップを指定） |
-| [`smile3_tpc_only.json`](stage2/smile3_tpc_only.json) | `TPC_ReadData → TPC_CalcFADC → TPC_Calibration → TPC_TOT_Skewness` |
-| [`smile3_psa.json`](stage2/smile3_psa.json) | `PSA_ReadData → PSA_CalcFADC → PSA_CenterGravity → PSA_Calibration → PSA_TreeWriter` |
+| フォルダ | ファイル | 使うとき |
+| --- | --- | --- |
+| `stage1/`(第 1 段階: 生データ → raw ROOT) | [`smile3_etcc_raw.json`](stage1/smile3_etcc_raw.json) | ETCC(TPC + PSA) |
+| | [`smile3_tpc_raw.json`](stage1/smile3_tpc_raw.json) | TPC だけ |
+| | [`smile3_psa_raw.json`](stage1/smile3_psa_raw.json) | PSA だけ |
+| `stage2/`(第 2 段階: raw ROOT → 解析。`--root-input` で raw ROOT を渡す) | [`smile3_reconstruct.json`](stage2/smile3_reconstruct.json) | ETCC の再構成 |
+| | [`smile3_tpc_only.json`](stage2/smile3_tpc_only.json) | TPC のエネルギーと飛跡 |
+| | [`smile3_tpc_energy.json`](stage2/smile3_tpc_energy.json) | TPC 全体のエネルギーのスペクトル(エネルギーの補正を作るとき) |
+| | [`smile3_psa.json`](stage2/smile3_psa.json) | PSA だけ |
+| `smile2p/` | [README](smile2p/README.md) | SMILE-2+ のデータ |
 
 スクリプトには、名前(拡張子なし)かファイルのパスを渡します。
+それぞれがつなぐモジュール(`chain`)は [`docs/modules.md` の「設定ごとのチェーン」](../docs/modules.md#設定ごとのチェーン) にあります。
 
 ## 共通の決まり
 

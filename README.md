@@ -42,7 +42,7 @@ python3 run_script/run_chain.py smile3_etcc_raw \
     -o <raw ROOT>
 ```
 
-DAQ は 1 つのランのファイルを 2 つの storage に分けて書きます(`calltt`: TPC のアノードと HA の ha06〜ha16、`killua`: TPC のカソードと ha00〜ha05)。片方のランのディレクトリを `--data-dir`、もう片方を `--extra-data-dir` に渡します。
+DAQ は 1 つのランのファイルを 2 つの storage(`calltt`、`killua`)に分けて書きます。片方のランのディレクトリを `--data-dir`、もう片方を `--extra-data-dir` に渡します(どちらに何があるかは [docs/data_format.md](docs/data_format.md#生データのファイル)、ランの渡し方の決まりは [run_script/README.md](run_script/README.md#ランの指定))。
 
 ![第1段階のモジュールのつながり](docs/figures/stage1_flow.png)
 
@@ -89,8 +89,10 @@ Python やノートブックからは、`config/ericanext_config.py` の `write_
 | 注意しておくこと(前の版から変わったこと、PSA の ch の番号など) | [docs/notes.md](docs/notes.md) |
 | `run_chain.py` のほかの引数(イベント数、並列で流す、`--set` など) | [run_script/README.md](run_script/README.md) |
 | 設定ファイルの書き方 | [config/README.md](config/README.md) |
-| チュートリアル(ノートブック)と解析のスクリプト | [tutorials/README.md](tutorials/README.md) |
+| チュートリアル(ノートブック) | [tutorials/README.md](tutorials/README.md) |
+| 較正・解析・確認のスクリプトの一覧と使い方 | [scripts/README.md](scripts/README.md) |
 | 較正ファイル | [calib/psa/README.md](calib/psa/README.md)、[calib/tpc/README.md](calib/tpc/README.md) |
+| 検出器の座標系、CAD と `geometry.csv` の作り方 | [calib/detector_coordinates/README.md](calib/detector_coordinates/README.md) |
 | インストールの詳しい手順 | [docs/install.md](docs/install.md) |
 
 ## リポジトリの構成
@@ -101,6 +103,6 @@ Python やノートブックからは、`config/ericanext_config.py` の `write_
 | [`config/`](config/README.md) | 設定ファイル(チェーンとパラメータ)と読み込み(`ericanext_config.py`) |
 | [`run_script/`](run_script/README.md) | 実行スクリプト(`run_chain.py`、`run_runs.sh`) |
 | [`calib/`](calib/) | 較正ファイル: [`psa/`](calib/psa/README.md)(PSA)、[`tpc/`](calib/tpc/README.md)(TPC)、[`detector_coordinates/`](calib/detector_coordinates/README.md)(CAD と検出器の座標系) |
-| [`scripts/`](scripts/) | 較正ファイルを作る(`calib/`)、解析(`analysis/`)、確認(`check/`)、ビルド(`env/`)のスクリプト |
+| [`scripts/`](scripts/README.md) | 較正ファイルを作る(`calib/`)、解析(`analysis/`)、確認(`check/`)、ビルド(`env/`)のスクリプト |
 | [`tutorials/`](tutorials/README.md) | チュートリアル(まず `0_Introduction` で SMILE-3 の構成と座標系) |
 | [`docs/`](docs/) | 説明(モジュール、データの形式、注意すること、インストール)と図 |
