@@ -20,7 +20,7 @@
 | 以前の main | 今 |
 | --- | --- |
 | `HA_CenterGravity`, `HA_Calc` | 削除。SMILE-2+ 用は `smile2p/` の `HA_CenterGravity_2p`, `HA_Calc_2p`(`ReadData_2p` など SMILE-2+ 用の一式と、設定例 [`config/smile2p/`](../config/smile2p/) もある)。SMILE-3 の HA は `PSA_ReadData` → `PSA_CalcFADC` → `PSA_CenterGravity` → `PSA_Calibration`([`smile3_reconstruct.json`](../config/stage2/smile3_reconstruct.json) の `chain`) |
-| `ReadData` の `save_track_png`, `save_fadc_png`, `save_fadc_a_filter`, `save_fadc_c_filter`, `fadc_a_filter_min/max`, `fadc_c_filter_min/max` | 削除(設定するとエラーで止まる)。飛跡や波形の図は第 1 段階の raw ROOT から後段のスクリプトで描く |
+| `ReadData` の `save_track_png`, `save_fadc_png`, `save_fadc_a_filter`, `save_fadc_c_filter`, `fadc_a_filter_min/max`, `fadc_c_filter_min/max` | 削除(設定するとエラーで止まる)。飛跡や波形の図は、第 1 段階の raw ROOT を読むスクリプト・ノートブックで描く |
 | `TOT_Skewness` の既定 | `plane_hits = true` などのパラメータが増え、既定の再構成が変わった。同じ設定でも電子の向き(`Ve`)は以前と一致しない |
 | モジュールの名前 | TPC だけのモジュールの頭に `TPC_` を付けた(次の節) |
 
@@ -70,8 +70,8 @@ NAS に直接書いた大きな raw ROOT に、0 で埋まった穴ができた�
 
 ## 前の名前のファイル・なくなったパラメータ
 
-- TPC の raw ROOT の書き手の名前は、`RawTreeWriter_sm3` → `TPC_RawTreeWriter` → `RawTreeWriter`(TPC と PSA をまとめた)と変わりました。保存のパス(`TPC_RawTreeWriter/raw` など)は変えていないので、前に作った raw ROOT もそのまま読めます(後段のスクリプトは古い名前の ROOT も見分けて読む)。
-- `TPC_ReadData` から、飛跡・波形の積算、閾値による選別、PNG の保存(`Image_A_C`、`FADC_TH`、`save_track_png`、`save_fadc_png`、`save_fadc_*_filter` など)をなくしました。設定ファイルや `--set` に残っているとエラーで止まるので、取り除いてください。図は第 1 段階の raw ROOT から後段で描きます(飛跡の積算は [TPC_DriftVelocity](../tutorials/4_MakeCalibration/TPC_DriftVelocity.ipynb)、イベントごとの飛跡・波形は [TPC_ReadData](../tutorials/1_DataIO/modules/1_TPC_ReadData/TPC_ReadData.ipynb))。
+- TPC の raw ROOT を保存するモジュールの名前は、`RawTreeWriter_sm3` → `TPC_RawTreeWriter` → `RawTreeWriter`(TPC と PSA をまとめた)と変わりました。保存のパス(`TPC_RawTreeWriter/raw` など)は変えていないので、前に作った raw ROOT もそのまま読めます(`scripts/` のスクリプトは古い名前の ROOT も見分けて読む)。
+- `TPC_ReadData` から、飛跡・波形の積算、閾値による選別、PNG の保存(`Image_A_C`、`FADC_TH`、`save_track_png`、`save_fadc_png`、`save_fadc_*_filter` など)をなくしました。設定ファイルや `--set` に残っているとエラーで止まるので、取り除いてください。図は第 1 段階の raw ROOT を読むスクリプト・ノートブックで描きます(飛跡の積算は [TPC_DriftVelocity](../tutorials/4_MakeCalibration/TPC_DriftVelocity.ipynb)、イベントごとの飛跡・波形は [TPC_ReadData](../tutorials/1_DataIO/modules/1_TPC_ReadData/TPC_ReadData.ipynb))。
 - `RawTreeWriter` の `save_hits`・`save_fadc`・`save_threshold` もなくしました(全ヒット・全波形を必ず保存する)。
 
 ## ノートブックの出力を使い回すとき

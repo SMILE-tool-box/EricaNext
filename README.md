@@ -28,7 +28,7 @@ python3 scripts/env/check_environment.py --mode all    # 環境の確認
 
 ## 使い方
 
-解析は 2 段階です。生データを一度 raw ROOT に変換し(第 1 段階)、その raw ROOT を何度でも解析します(第 2 段階)。
+解析は 2 段階です。生データを一度 raw ROOT(生データの全ヒット・全波形をそのまま入れた ROOT ファイル)に変換し(第 1 段階)、その raw ROOT を何度でも解析します(第 2 段階)。
 較正や解析の条件を変えたときは、第 2 段階だけを流し直します。コマンドはリポジトリの一番上で実行します。
 
 ### 第 1 段階: 生データ → raw ROOT
@@ -42,7 +42,7 @@ python3 run_script/run_chain.py smile3_etcc_raw \
     -o <raw ROOT>
 ```
 
-1 つのランのファイルは 2 つの storage(`calltt`、`killua`)に分かれているので、片方を `--data-dir`、もう片方を `--extra-data-dir` に渡します。
+DAQ は 1 つのランのファイルを 2 つの storage に分けて書きます(`calltt`: TPC のアノードと HA の ha06〜ha16、`killua`: TPC のカソードと ha00〜ha05)。片方のランのディレクトリを `--data-dir`、もう片方を `--extra-data-dir` に渡します。
 
 ![第1段階のモジュールのつながり](docs/figures/stage1_flow.png)
 
@@ -63,7 +63,7 @@ python3 run_script/run_chain.py smile3_reconstruct --root-input <raw ROOT> -o <�
 | 対象 | 第 1 段階 | 第 2 段階 |
 | --- | --- | --- |
 | ETCC(TPC + PSA) | `smile3_etcc_raw` | `smile3_reconstruct` |
-| TPC だけ | `smile3_tpc_raw` | `smile3_tpc_only`(全イベントのエネルギースペクトルは `smile3_tpc_energy`) |
+| TPC だけ | `smile3_tpc_raw` | `smile3_tpc_only`(エネルギーと飛跡)。TPC のエネルギーの補正を作るときは `smile3_tpc_energy` |
 | PSA だけ | `smile3_psa_raw` | `smile3_psa` |
 
 較正ファイルを作るときや、波形・スペクトルを見るときも、第 1 段階の raw ROOT を使います(手順は [チュートリアル](tutorials/README.md))。

@@ -19,7 +19,7 @@ TPC の較正ファイルの置き場です。
 
 ## 作り方
 
-入力はどちらも `TPC_RawTreeWriter` の ROOT（生データのツリー `smile3_tpc_raw`）です。
+入力はどちらも第 1 段階の raw ROOT(`smile3_tpc_raw` か `smile3_etcc_raw` の出力)です。
 
 - **ゲインマップ**: [TPC_GainMap.ipynb](../../tutorials/4_MakeCalibration/TPC_GainMap.ipynb)
   - 1-hit スペクトルを `scripts/calib/make_tpc_spec1hit.py` で作り、確認した2本の線をガウス＋直線の背景でフィットして係数を決めます。
@@ -34,9 +34,12 @@ TPC の較正ファイルの置き場です。
 
   クロックの分布が箱の形でない（天板側の端が見えない）など、確認に通らないときはファイルを書きません（`--force` で書く）。
 
-## TPC全体のエネルギー補正
+## TPC 全体のエネルギーの補正
 
-[TPC_EnergyCalibration](../../tutorials/4_MakeCalibration/TPC_EnergyCalibration.ipynb)で、ゲインマップ適用後のイベント全体のスペクトルを作り、Cu・Baの3ピークから二次補正を求めます。
-1-hitの選別はしません。未較正の組はKa=Kb=0として寄与0にし、イベントは残します。
-`TPC_Calibration.energy_correction_file` に出力datを指定します（空なら従来どおり）。ピーク中心の標準誤差から伝播した係数共分散は別JSONに保存します。
-3点間は二次式、範囲外は端点の接線で延長し、負の補正値は0にします。基準値とfit結果を確認するまでファイルは保存しません。
+`tpc_energy_correction.dat` は、ゲインマップを使ったあとのイベント全体のエネルギー(`TPC_Calibration` が全部の ch 組を足したもの)を、線源の線のエネルギーに合わせる二次式の補正です。
+
+- **作り方**: [TPC_EnergyCalibration](../../tutorials/4_MakeCalibration/TPC_EnergyCalibration.ipynb)。`smile3_tpc_energy` でイベント全体のエネルギーのスペクトルを作り(1-hit の選別はしない)、3 本の線(Cu の Kα 8.04 keV、Ba-133 の約 30.85 keV の X 線、81.0 keV)の位置から係数を決めます。線のエネルギーの値と fit の結果を確かめるまで、ファイルは書きません。
+- **使い方**: `TPC_Calibration.energy_correction_file` にこのファイルを書きます(`NoCalData: false` のときだけ効く)。空なら補正しません。
+- 3 本の線の間は二次式、その外側は端の傾きのまま直線で延ばします。補正したエネルギーが負になれば 0 にします。
+- ゲインマップで較正できなかった ch 組(Ka = Kb = 0)はエネルギーに寄与しません。そういう組を含むイベントも捨てません。
+- 係数の誤差(共分散)は `tpc_energy_correction.json` にあります。

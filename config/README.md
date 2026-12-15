@@ -47,6 +47,9 @@
   | `{data_root}` | 生データの一番上(`storage_g0/` などがある所): 環境変数 `SMILE3_DATA`、無ければリポジトリの `mount_data/` |
   | `{repo}` | このリポジトリの一番上 |
 
+  今の SMILE-3 の設定ファイルは `{data_root}` を使っていません(ランは `run_chain.py` の `--data-dir` で渡す)。
+  SMILE-2+ の設定([`smile2p/`](smile2p/README.md))は、`{data_top}`・`{tpc_caldata}`・`{sim_data}`(環境変数 `SMILE2P_DATA` のディレクトリの下)を使います。
+
 - 実際に使われる値(置き換え後、コメントを除いたもの)は、次で確かめられます。
 
   ```bash

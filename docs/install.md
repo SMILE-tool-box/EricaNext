@@ -85,7 +85,7 @@ ANLNext の環境の設定スクリプトがすでにこの変数を設定して
 `run_script/run_chain.py` は `install/lib/python` の `EricaPy` を自分で読み込むので、`PYTHONPATH` を設定しなくても動きます。
 コードを直したあとも同じコマンドでビルドし直します(`build/` と `install/` を作り直す)。
 
-手で実行するときは次と同じです。
+`build_ericanext.sh` がしていることを手で行うと、次のとおりです。
 
 ```bash
 mkdir build install && cd build
@@ -99,7 +99,5 @@ make -j8 && make install
 | `-DANLNEXT_INSTALL=...` | ANLNext の場所(未指定なら環境変数 `ANLNEXT_INSTALL`、それも無ければ `$HOME`) |
 | `-DPython3_EXECUTABLE=...` | Python が何種類も入っている環境(conda / pyenv / system など)で、使う Python を固定する。ANLNext を入れたときと同じ Python にする |
 | `make -j8` | ビルドの並列数。使うコア数に合わせて変える |
-
-`USE_PYTHON` は `source/CMakeLists.txt` で `ON` になっているので指定は要りません。
 
 以前の main(2998ea7)から移る人は、[notes.md](notes.md#以前の-main2998ea7から移る人へ) も見てください。

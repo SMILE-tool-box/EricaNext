@@ -32,7 +32,7 @@ python3 run_script/run_chain.py <設定> (--data-dir <ラン> | --root-input <ra
 | `--root-input <raw ROOT>` | 第 2 段階: 第 1 段階の raw ROOT。`TPC_ReadData.root_file`・`PSA_ReadData.root_file` に入る。1 回に 1 ファイル。`--data-dir`・`--extra-data-dir`・`--raw` とは一緒に使えない |
 | `-n`, `--n-events` | 処理するイベント数。省略すると全イベント。試しに流すときに使う |
 | `--first-entry <N>` | `--root-input` と一緒に: raw ROOT の N 行目(0 から数える)から読む。`-n M` と合わせると N〜N+M−1 行目だけを読む(下の「1 つのランを分けて流す」) |
-| `--raw` | SMILE-3 では TPC だけを保存する短縮の指定(`TPC_ReadData → RawTreeWriter`)。TPC と PSA を保存するときは `smile3_etcc_raw` を使う |
+| `--raw` | 設定のチェーンを、読み込みと raw の保存だけ(`TPC_ReadData → RawTreeWriter`、SMILE-2+ は `ReadData_2p → RawTreeWriter_2p`)に置き換える。主に SMILE-2+ の設定から raw を作るときに使う。SMILE-3 は第 1 段階の設定(`smile3_tpc_raw`、`smile3_etcc_raw` など)を使う |
 | `--compression <値>` | ROOT の圧縮(100 × アルゴリズム + レベル。505 = zstd 5)。-1 は ROOT の既定 |
 | `--set モジュール.パラメータ=値` | パラメータをその場だけ上書きする(下の「その場で値を試す」) |
 

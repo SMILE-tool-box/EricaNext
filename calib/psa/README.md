@@ -41,7 +41,7 @@ PSA（シンチレータの HA）の較正ファイルの置き場です。較�
 `PSA_CalcFADC.psa_param_file`、`PSA_Calibration.position_dir`・`temp_gain_dir`・`energy_dir`、
 `PSA_Event.geometry_file` に較正ファイルの場所を指定します。
 
-作成手順は [Make_calibration](../../tutorials/4_MakeCalibration/README.md) を参照してください。
+作り方の手順は [較正ファイルを作るノートブック](../../tutorials/4_MakeCalibration/README.md) にあります。
 生データを `smile3_psa_raw` で一度ROOTへ保存し、較正値を更新した後は `smile3_psa --root-input` で後段処理を繰り返します。
 `psa_param.csv` が無いボードは、温度センサー係数の既定値（a = 3.9258、b = 1230.30）を使います。
 
@@ -62,7 +62,7 @@ board,ch,x0,y0,z0,ux,uy,uz,vx,vy,vz,pitch
 | `pitch` | ピクセルの間隔 |
 
 ピクセル (n, m) の吸収点は `(x0, y0, z0) + pitch × ((n − 4.5) u + (m − 4.5) v)` です。`#` で始まる行はコメントです。
-n, m の向きは `x_hg`, `y_hg`(4 隅の信号の重心)で決まるので、ブロックの中の MPPC の 4 隅(I0〜I3)の並びと、ch(TL〜BR)の位置に合わせて決めます。
+n, m の向きは `x_hg`, `y_hg`(4 隅の信号の重心)で決まるので、ブロックの中の MPPC の 4 隅(I0〜I3)の並びと、モジュールの中の ch の位置(2 列 × 3 段)に合わせて決めます。
 
 ### 作り方(`scripts/calib/make_psa_geometry.py`)
 

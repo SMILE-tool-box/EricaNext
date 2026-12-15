@@ -52,12 +52,12 @@ for f in config_flow stage1_flow stage2_flow; do dot -Tpng -Gdpi=150 docs/figure
 | `TPC_Calibration` | アノード × カソードの同時計数と電荷、ゲインマップから反跳電子のエネルギー `Ke` | `TPC_Calibration/`: `Spectrum` など |
 | `TPC_TOT_Skewness` | 飛跡から散乱点 `Pe`、電子の向き `Ve`、飛程 `Len` | `TOT_Skewness/tot_skewness`(TTree) |
 | `TPC_ElectronDirectionPCA` | `Pe` の周り(`radius_mm`、既定 10 mm)の飛跡の点の 3 次元の主成分分析で電子の向き `Ve`。`Reconstruct.electron_direction` を `TPC_ElectronDirectionPCA` にしたときだけ使う | `ElectronDirectionPCA/pca`(TTree) |
-| `PSA_CalcFADC` | 波形のペデスタルを引いてピークの周りを積分(`hg`, `lg`)、温度センサーの較正 | `PSA_CalcFADC/HG_haNN`, `LG_haNN` |
+| `PSA_CalcFADC` | 波形のペデスタルを引いてピークの周りを積分(`hg`, `lg`)。温度センサーの ADC の値を温度 [°C] に直す(`psa_param.csv` の係数) | `PSA_CalcFADC/HG_haNN`, `LG_haNN` |
 | `PSA_CenterGravity` | 4 隅の信号の重心 `x_hg`, `y_hg`(`x_lg`, `y_lg`) | `PSA_CenterGravity/Map_haNN_chC` |
 | `PSA_Calibration` | 位置の補正(64 点の薄板スプライン)、ピクセル (n, m)、エネルギー | `PSA_Calibration/Corrected_haNN_chC`, `PixelHG_haNN`, `Energy_haNN` |
 | `PSA_TreeWriter` | PSA のヒットを 1 ヒット 1 行で書く | `PSA_TreeWriter/psa`(TTree) |
-| `PSA_Event` | ピクセルとジオメトリから吸収点 `Pg` [mm]、使えるヒットの数(`PSA_SingleHit` / `MultiHit` / `NoHits`) | `PSA_Event/NHits`, `SingleHitEnergy` |
-| `Reconstruct` | TPC と PSA を合わせたイベント再構成。運動学の角度、飛跡があれば幾何の α と入射ガンマ線の方向、`source_position` を書けば ARM・SPD | `Reconstruct/single_hit`(TTree、`evt_id` = トリガーカウンタ) |
+| `PSA_Event` | ピクセルとジオメトリから吸収点 `Pg` [mm]。使えるヒットの数に応じて、イベントに印 `PSA_SingleHit` / `PSA_MultiHit` / `PSA_NoHits` を付ける(ANLNext の evs。後ろのモジュールがこれを見る) | `PSA_Event/NHits`, `SingleHitEnergy` |
+| `Reconstruct` | TPC と PSA を合わせたイベント再構成。エネルギーから散乱角と α(散乱ガンマ線と反跳電子のなす角)を出す。飛跡があれば、向きから求めた α と入射ガンマ線の方向も出す(2 つの α の差は事象を選ぶのに使う)。`source_position`(線源の位置)を書けば ARM(散乱角のずれ)と SPD(散乱面のずれ)も | `Reconstruct/single_hit`(TTree、`evt_id` = トリガーカウンタ) |
 
 各パラメータの説明は、設定ファイルの中の `_doc`(単位は `_units`)にあります。
 出力のディレクトリ名 `TOT_Skewness/`、`ElectronDirectionPCA/` は、モジュールの名前を変える前(2026-12-14 まで)と同じ名前のままです([notes.md](notes.md))。
@@ -70,11 +70,22 @@ for f in config_flow stage1_flow stage2_flow; do dot -Tpng -Gdpi=150 docs/figure
 | イベントの同期 | `PSA_ReadData.sync_tpc: true` で TPC のトリガーカウンタに合わせる |
 | TPC のゲインの較正 | `TPC_Calibration.NoCalData: false` でゲインマップを使う |
 | 再構成の対象 | PSA が 1 ヒット、かつ TPC のエネルギーが有効なイベント |
-| `TPC_TOT_Skewness.plane_hits` | 既定 true(SMILE-2+ までの解析ソフト SMILE_tool_box と同じ)。`Pe` の端を決めるスキューネスを生のヒット(ToT で重み付け)から、向きの直線 fit を面ごとのヒット(x–z、y–z)で、向きの符号を生のアノードのヒットの z で決める。false は 3 次元の点(アノード × カソードの組)で決める 2026-12-01 までの振る舞い |
+| `TPC_TOT_Skewness.plane_hits` | 既定 true。散乱点と電子の向きを、飛跡のどのヒットから決めるか(下) |
+
+### `TPC_TOT_Skewness.plane_hits`
+
+散乱点 `Pe` と電子の向き `Ve` を、飛跡のどのヒットから決めるかを選びます。
+
+- **true(既定。SMILE-2+ までの解析ソフト SMILE_tool_box と同じ)**
+  - `Pe` を飛跡のどちらの端にするか(スキューネス): 生のヒット(ストリップ・クロックごと)の分布で決める。ToT の長いストリップほど重く数える
+  - 向きの直線 fit: アノードとカソードの面ごとのヒット(x–z、y–z)でする
+  - 向きの符号: 生のアノードのヒットの z で決める
+- **false(2026-12-01 までの振る舞い)**: どれも 3 次元の点(同じクロックのアノード × カソードの組)で決める。
+  同じクロックのストリップの組み合わせでできる偽の点が混じるので、向きが水平に寄る([ETCC_TrackDirection](../tutorials/3_Reconstruction/ETCC_TrackDirection.ipynb))
 
 ## raw ROOT の中身(第 1 段階の出力)
 
-`RawTreeWriter` は全ヒット・全レコード・全チャンネルの波形を必ず保存します。閾値や選別は第 2 段階以降でかけます。
+`RawTreeWriter` は、TPC の全ヒットと全チャンネルの波形、PSA の全ボードの波形と温度を、選別せずに保存します。閾値や選別は第 2 段階以降でかけます。
 TPC と PSA は同じラン・同じイベント順で 1 つのファイルに書き、第 2 段階でイベント ID と連番が合うかを確かめます。
 
 | ツリー | 中身 |

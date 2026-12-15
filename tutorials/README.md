@@ -1,6 +1,6 @@
 # チュートリアル
 
-モジュールの解説の番号は、設定ファイル `smile3_reconstruct` のチェーンの順です。
+モジュールの解説(`1_DataIO/modules/`)の番号は、第 2 段階の設定 `smile3_reconstruct` のチェーンの順です(12 は第 1 段階の raw の保存)。
 
 | フォルダ | 中身 |
 | --- | --- |
@@ -17,23 +17,40 @@
 | ├ [`9_TPC_TOT_Skewness/`](1_DataIO/modules/9_TPC_TOT_Skewness/TPC_TOT_Skewness.ipynb) | 電子の飛跡(散乱点・方向・飛程) |
 | ├ [`9a_TPC_ElectronDirectionPCA/`](1_DataIO/modules/9a_TPC_ElectronDirectionPCA/TPC_ElectronDirectionPCA.ipynb) | 散乱点付近の3次元PCAで電子方向を推定（入力・設定・出力・点群図） |
 | ├ [`10_PSA_Event/`](1_DataIO/modules/10_PSA_Event/PSA_Event.ipynb) | 吸収点と 1 ヒットの判定(Reconstruct へ渡す) |
-| ├ [`11_Reconstruct/`](1_DataIO/modules/11_Reconstruct/Reconstruct.ipynb) | 1 イベント 1 行の再構成ツリー(今は例の値で仕組みだけ) |
-| └ [`12_TPC_RawTreeWriter/`](1_DataIO/modules/12_TPC_RawTreeWriter/TPC_RawTreeWriter.ipynb) | 同期した TPC の生データの TTree |
-| [`2_Diagnostics/TPC_FADC_Accumulation`](2_Diagnostics/TPC_FADC_Accumulation.ipynb) | raw ROOT → 全ボード・全chのFADC波形積算TH2Dを1つのROOTに保存（ボードごとのPNGも出力可） |
+| ├ [`11_Reconstruct/`](1_DataIO/modules/11_Reconstruct/Reconstruct.ipynb) | TPC と PSA から作る、1 イベント 1 行の再構成のツリー(散乱角、α、入射方向、ARM・SPD)の列と式 |
+| └ [`12_TPC_RawTreeWriter/`](1_DataIO/modules/12_TPC_RawTreeWriter/TPC_RawTreeWriter.ipynb) | `RawTreeWriter` が保存する TPC の raw のツリー(`TPC_RawTreeWriter/raw`)の中身 |
+| [`2_Diagnostics/TPC_FADC_Accumulation`](2_Diagnostics/TPC_FADC_Accumulation.ipynb) | raw ROOT → TPC の FADC の波形を全ボード・全 ch で重ねた 2 次元ヒストグラムを、1 つの ROOT に保存(ボードごとの PNG も出せる) |
 | [`2_Diagnostics/ETCC_MuonTracks`](2_Diagnostics/ETCC_MuonTracks.ipynb) | 点群つきで再構成したROOT → 長い直線の飛跡（ミューオンらしいもの）と同じイベントのHAのヒットの図（`scripts/analysis/plot_muon_tracks.py`）、ToT 補正あり・なしの点群の z と水平の厚さ（`scripts/analysis/muon_track_thickness.py`） |
 | [`2_Diagnostics/ETCC_EnergyScale`](2_Diagnostics/ETCC_EnergyScale.ipynb) | ETCC の線源のラン → HA の温度（較正のランとの差）、Eg と Ke の 2 次元の分布、Ke の区間ごと・HA のボードごとの E0 のピーク（`scripts/analysis/etcc_energy_scale.py`） |
-| [`3_Reconstruction/ETCC_CutComparison`](3_Reconstruction/ETCC_CutComparison.ipynb) | ETCC のカットごとのエネルギースペクトル・dE/dx 分布・Compton cone・ETCC 方向図・ARM・SPD、測定した散乱角と期待する散乱角の 2 次元の分布（`scripts/analysis/arm_angle_map.py`）（Eg追加カットなし） |
+| [`3_Reconstruction/ETCC_CutComparison`](3_Reconstruction/ETCC_CutComparison.ipynb) | ETCC のカットごとのエネルギースペクトル・dE/dx 分布・Compton cone・ETCC 方向図・ARM・SPD、測定した散乱角と期待する散乱角の 2 次元の分布（`scripts/analysis/arm_angle_map.py`）。`Eg` にはカットをかけない |
 | [`3_Reconstruction/ETCC_TrackDirection`](3_Reconstruction/ETCC_TrackDirection.ipynb) | 電子の向きの決め方（ToT 補正の有無、直線 fit と PCA、`TPC_TOT_Skewness.plane_hits`）ごとの方向図・SPD・ARM・PSF、真の電子の向きとの比較（`scripts/analysis/compare_electron_direction.py`、`compare_ve_truth.py`） |
-| [`3_Reconstruction/SMILE2p_SMILE3_Comparison`](3_Reconstruction/SMILE2p_SMILE3_Comparison.ipynb) | SMILE-2+ Per02とSMILE-3 run03に共通カットを適用し、スペクトル・SPD・ARM・HPRを比較 |
-| [`3_Reconstruction/ETCC_PCAEndpoints`](3_Reconstruction/ETCC_PCAEndpoints.ipynb) | PCA軸の両端候補＋局所PCAで散乱点と方向を試行し、同じイベントで比較 |
-| [`3_Reconstruction/ETCC_GraphEndpoints`](3_Reconstruction/ETCC_GraphEndpoints.ipynb) | 点群の近傍グラフの経路距離から散乱点候補を求め、局所PCAと比較 |
-| [`3_Reconstruction/ETCC_PCACoincidence`](3_Reconstruction/ETCC_PCACoincidence.ipynb) | ToT補正なし＋PCAでコインシデンス窓0/4 clockを同じ選択イベントで比較 |
+| [`3_Reconstruction/SMILE2p_SMILE3_Comparison`](3_Reconstruction/SMILE2p_SMILE3_Comparison.ipynb) | SMILE-2+(2019 年の Per02)と SMILE-3(20261116 run03+06)に同じカットをかけ、スペクトル・SPD・ARM・HPR を比べる |
+| [`3_Reconstruction/ETCC_PCAEndpoints`](3_Reconstruction/ETCC_PCAEndpoints.ipynb) | 点群の主成分(PCA)の軸の両端を散乱点の候補にし、その周りの PCA(局所 PCA)で向きを決める方法を試して、同じイベントで比べる |
+| [`3_Reconstruction/ETCC_GraphEndpoints`](3_Reconstruction/ETCC_GraphEndpoints.ipynb) | 点群の近い点どうしをつないだグラフの道のりから散乱点の候補を求め、局所 PCA と比べる |
+| [`3_Reconstruction/ETCC_PCACoincidence`](3_Reconstruction/ETCC_PCACoincidence.ipynb) | ToT 補正なし + PCA で、アノードとカソードのヒットを 3 次元の点に組むときのクロックの幅(同じクロックだけ / ±4 クロック)を、同じイベントで比べる |
 | `4_MakeCalibration/` | 較正ファイルを作る(チェーンは作成済みの較正ファイルを読む) |
-| ├ [`TPC_DriftVelocity`](4_MakeCalibration/TPC_DriftVelocity.ipynb) | RawTreeWriterのROOT → 飛跡積算図・クロック分布 → ドリフト速度 |
-| ├ [`TPC_GainMap`](4_MakeCalibration/TPC_GainMap.ipynb) | RawTreeWriterのROOT → 1-hitスペクトル・2本の線のfit → TPCゲインマップ |
+| ├ [`TPC_DriftVelocity`](4_MakeCalibration/TPC_DriftVelocity.ipynb) | raw ROOT → 飛跡を重ねた図・クロックの分布 → ドリフト速度 |
+| ├ [`TPC_GainMap`](4_MakeCalibration/TPC_GainMap.ipynb) | raw ROOT → 1-hit のスペクトル・2 本の線の fit → TPC のゲインマップ |
 | ├ [`PSA_Position`](4_MakeCalibration/PSA_Position.ipynb) | バタフライマップの 64 点 → `calib/psa/position_haNN.csv` |
 | ├ [`PSA_TempGain`](4_MakeCalibration/PSA_TempGain.ipynb) | 温度ごとの相対ゲイン → `calib/psa/temp_gain_haNN.csv` |
 | └ [`PSA_Energy`](4_MakeCalibration/PSA_Energy.ipynb) | ピクセルごとの hg_corr → keV(Cs-137 の 662 keV と Co-60 の 1173・1332 keV)→ `calib/psa/energy_haNN.csv` |
+
+## よく出てくる言葉
+
+| 言葉 | 意味 |
+| --- | --- |
+| `Ke` | TPC で測った反跳電子のエネルギー [keV] |
+| `Eg` | シンチレータ(HA)で測った散乱ガンマ線のエネルギー [keV] |
+| `E0` | 入射ガンマ線のエネルギー `Eg + Ke`。Cs-137 の線源なら 662 keV の付近に山ができる |
+| `Pe`, `Ve`, `Len` | TPC の飛跡から求めた散乱点、反跳電子の向き、飛跡の長さ |
+| `Pg` | 散乱ガンマ線の吸収点(HA のピクセル) |
+| α | 散乱ガンマ線と反跳電子のなす角。エネルギーから求めた値(運動学)と、`Pe`・`Ve`・`Pg` から求めた値(幾何)を比べ、差の大きい事象を除く(α のカット) |
+| ARM | 散乱角のずれ。線源の向きから求めた散乱角 − エネルギーから求めた散乱角 |
+| SPD | 散乱面のずれ。線源の向きから求めた散乱面と、再構成した散乱面の角度 |
+| PSF、HPR | 再構成した入射方向の、線源の方向のまわりの広がり。HPR は線源からの角度の中央値(半分の事象が入る角度) |
+| fiducial | 飛跡全体が TPC の壁とドリフト領域の端から一定の距離(既定 5 mm)より内側にある事象だけを使うカット |
+| dE/dx | 飛跡の長さ `Len` と `Ke` が、TPC の中で止まった電子に期待される帯に入る事象だけを使うカット |
+| ToT 補正 | 1 本のストリップに続けて来たヒット(Time over Threshold)を、z の 1 点にまとめる処理 |
 
 ## 入力は第 1 段階の raw ROOT
 
@@ -102,4 +119,4 @@ python3 scripts/analysis/compare_electron_direction.py \
 - 較正ファイルを作る: `scripts/calib/*.py` を `subprocess` で実行
 - 結果の読み込み・計算: ROOT の `RDataFrame` と numpy で各ノートブックに直接記述
 
-TPC較正の2冊は既存の `TPC_RawTreeWriter/raw` を入力にします。入力ROOTのパスは冒頭の `RAWS`、出力先は `OUT` で指定します。生データからROOTを用意するコマンドも各冊に記載しています。ゲイン較正の線源・線のエネルギー・電荷のfit範囲は測定に合わせて指定してください。
+TPC の較正のノートブック(TPC_DriftVelocity、TPC_GainMap、TPC_EnergyCalibration)も、第 1 段階の raw ROOT を入力にします。入力のパスと出力先は冒頭のセルに書きます。raw ROOT を作るコマンドの例は、TPC_DriftVelocity と TPC_GainMap にあります。線源、線のエネルギー、fit の範囲は、測定に合わせて書き換えてください。
