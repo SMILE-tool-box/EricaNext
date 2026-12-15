@@ -70,7 +70,7 @@ for f in config_flow stage1_flow stage2_flow; do dot -Tpng -Gdpi=150 docs/figure
 | イベントの同期 | `PSA_ReadData.sync_tpc: true` で TPC のトリガーカウンタに合わせる |
 | TPC のゲインの較正 | `TPC_Calibration.NoCalData: false` でゲインマップを使う |
 | 再構成の対象 | PSA が 1 ヒット、かつ TPC のエネルギーが有効なイベント |
-| `TPC_TOT_Skewness.plane_hits` | 既定 true(SMILE_tool_box と同じ)。`Pe` の端を決めるスキューネスを生のヒット(ToT で重み付け)から、向きの直線 fit を面ごとのヒット(x–z、y–z)で、向きの符号を生のアノードのヒットの z で決める。false は 3 次元の点(アノード × カソードの組)で決める 2026-12-01 までの振る舞い |
+| `TPC_TOT_Skewness.plane_hits` | 既定 true(SMILE-2+ までの解析ソフト SMILE_tool_box と同じ)。`Pe` の端を決めるスキューネスを生のヒット(ToT で重み付け)から、向きの直線 fit を面ごとのヒット(x–z、y–z)で、向きの符号を生のアノードのヒットの z で決める。false は 3 次元の点(アノード × カソードの組)で決める 2026-12-01 までの振る舞い |
 
 ## raw ROOT の中身(第 1 段階の出力)
 
@@ -92,7 +92,7 @@ TPC と PSA は同じラン・同じイベント順で 1 つのファイルに�
 ## PSA の raw ファイルの読み方とチャンネル番号
 
 `PSA_ReadData`(`source/modules/PSA_ReadData/PSA_Board.cxx`)は、HA のボードごとの `ha<NN>_<番号>.dat` を次のように読みます。
-形式は `psa_decode.py`(`analysis_sm3_FM/PSA_analysis/src_onoda`)と同じです。
+形式は PSA の Python の解析(リポジトリ haru2510/QL の `PSA_analysis/src_onoda/` の `psa_decode.py`)と同じです。
 
 | 場所 | 中身 |
 | --- | --- |

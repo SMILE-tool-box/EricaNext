@@ -1,9 +1,9 @@
 #!/bin/bash
 # Run run_chain.py on every run directory that matches a pattern (one output file per run).
-#   bash run_runs.sh <config> <output dir> <run directory>...
-#   bash run_runs.sh smile3_tpc_only ../root_data/board/output20_0618 ../mount_data/storage_g0/run_20260618*
+#   bash run_script/run_runs.sh <config> <output dir> <run directory>...
+#   bash run_script/run_runs.sh smile3_tpc_raw root_data/raw_0618 mount_data/storage_g0/run_20260618*   (from the top of the repository)
 # Output: <output dir>/output_<run name>.root. Extra run_chain.py options go after --:
-#   bash run_runs.sh smile3_tpc_only out ../mount_data/storage_g0/run_2026061* -- --set TPC_CalcFADC.threshold=30.0 -n 10000
+#   bash run_script/run_runs.sh smile3_tpc_raw out mount_data/storage_g0/run_2026061* -- -n 10000
 # A failed run is reported and the next one is processed; the exit code is 1 if any run failed.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)

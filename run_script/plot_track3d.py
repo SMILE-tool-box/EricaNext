@@ -1,20 +1,28 @@
 #!/usr/bin/env python3
+"""Draw the track point cloud of one event in 3D from TOT_Skewness/tot_skewness.
 
-import sys
+    python3 run_script/plot_track3d.py <ROOT file> [<entry>]
+
+The ROOT file is an output of a chain with TPC_TOT_Skewness.flag_save_cloud = true
+(smile3_tpc_only by default). Writes track3d_entry<entry>.png in the current directory.
+"""
+import argparse
 import uproot
 import awkward as ak
 import numpy as np
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d import Axes3D
 
-ROOT_FILE = "output_3.root"
 TREE_PATH = "TOT_Skewness/tot_skewness"
-TARGET_ENTRY = 0  # コマンドライン引数で上書き可
 
 def main():
-    entry = int(sys.argv[1]) if len(sys.argv) > 1 else TARGET_ENTRY
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("root_file", help="ROOT file with TOT_Skewness/tot_skewness (point cloud saved)")
+    parser.add_argument("entry", nargs="?", type=int, default=0, help="entry (row) of tot_skewness, default 0")
+    args = parser.parse_args()
+    entry = args.entry
 
-    with uproot.open(ROOT_FILE) as f:
+    with uproot.open(args.root_file) as f:
         tree = f[TREE_PATH]
         n = tree.num_entries
         if entry >= n:

@@ -9,10 +9,10 @@ SMILE-3 の内部（3 気圧の容器の中）の CAD と、EricaNext で使う�
 | `SM3_Inner_3atm.step` | SMILE-3 の内部の組み立て（TPC、μ-PIC、GEM、ドリフトケージ、底面と側面の HA のモジュール）。2026-11-06 に Autodesk の CAD から書き出した STEP（AP214） |
 | `coordinates.png` | 再構成で使う位置の図: μ-PIC・GEM・天板の Z と、HA の全ピクセルの吸収点（`calib/psa/geometry.csv` から）を EricaNext の座標で描いたもの |
 
-図は次のコマンドで作り直せます（`geometry.csv` を作り直したら、図も作り直す）。
+図は次のコマンドで作り直せます（`geometry.csv` を作り直したら、図も作り直す）。numpy と matplotlib の入った Python で実行します。
 
 ```bash
-/usr/bin/python3 scripts/calib/plot_detector_coordinates.py calib/psa/geometry.csv -o calib/detector_coordinates
+python3 scripts/calib/plot_detector_coordinates.py calib/psa/geometry.csv -o calib/detector_coordinates
 ```
 
 ## EricaNext の座標系
@@ -62,6 +62,6 @@ CAD で確かめた寸法（EricaNext の Z）:
 - STEP の組み立ての木は `scripts/calib/step_reader.py` で読みます。部品と大きさの一覧は次のコマンドで見られます。
 
   ```bash
-  /usr/bin/python3 scripts/calib/step_reader.py calib/detector_coordinates/SM3_Inner_3atm.step '<部品の名前の正規表現>'
+  python3 scripts/calib/step_reader.py calib/detector_coordinates/SM3_Inner_3atm.step '<部品の名前の正規表現>'
   ```
 - シミュレーター（Geant4）の配置も、このファイルからそろえる予定です（AGENTS.md の残りの仕事）。

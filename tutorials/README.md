@@ -33,7 +33,7 @@
 | ├ [`TPC_GainMap`](4_MakeCalibration/TPC_GainMap.ipynb) | RawTreeWriterのROOT → 1-hitスペクトル・2本の線のfit → TPCゲインマップ |
 | ├ [`PSA_Position`](4_MakeCalibration/PSA_Position.ipynb) | バタフライマップの 64 点 → `calib/psa/position_haNN.csv` |
 | ├ [`PSA_TempGain`](4_MakeCalibration/PSA_TempGain.ipynb) | 温度ごとの相対ゲイン → `calib/psa/temp_gain_haNN.csv` |
-| └ [`PSA_Energy`](4_MakeCalibration/PSA_Energy.ipynb) | ピクセルごとの hg_corr → keV(Cs-137 の 662 keV)→ `calib/psa/energy_haNN.csv` |
+| └ [`PSA_Energy`](4_MakeCalibration/PSA_Energy.ipynb) | ピクセルごとの hg_corr → keV(Cs-137 の 662 keV と Co-60 の 1173・1332 keV)→ `calib/psa/energy_haNN.csv` |
 
 ## 入力は第 1 段階の raw ROOT
 
@@ -43,14 +43,14 @@ TPC だけなら `smile3_tpc_raw`、TPC と PSA は `smile3_etcc_raw` で作り�
 
 ## 解析のスクリプト
 
-ノートブックの中で使っているスクリプトは、コマンドラインからも流せます(`/usr/bin/python3` など PyROOT・numpy の入った Python で)。
+ノートブックの中で使っているスクリプトは、コマンドラインからも流せます。下の `python3` は、PyROOT・numpy・matplotlib の入った Python のことです(チェーンを流す Python と違うときは、そのパスに置き換える)。
 
 ### ETCC のカット比較(`scripts/analysis/compare_etcc_cuts.py`)
 
 再構成の ROOT の `Reconstruct/single_hit` と `TOT_Skewness/tot_skewness` から、カットの段ごと(追加なし、fiducial、dE/dx、両方、両方 + α)のエネルギースペクトル、方向図、線源の位置からの ARM と SPD を描きます。手順と図は [ETCC_CutComparison](3_Reconstruction/ETCC_CutComparison.ipynb)。
 
 ```bash
-/usr/bin/python3 scripts/analysis/compare_etcc_cuts.py 'recon/*.part*.root' \
+python3 scripts/analysis/compare_etcc_cuts.py 'recon/*.part*.root' \
   --out figures/etcc --src 0 0 -152 --label '20261115 run03' --alpha 0.5 --bins 24
 ```
 
@@ -64,7 +64,7 @@ TPC だけなら `smile3_tpc_raw`、TPC と PSA は `smile3_etcc_raw` で作り�
 同じランを 2 通りに再構成した出力(reference と test)から、電子の向きの決め方ごとに、カットの段ごとの方向図・SPD・ARM を比べます。手順と結果は [ETCC_TrackDirection](3_Reconstruction/ETCC_TrackDirection.ipynb)。
 
 ```bash
-/usr/bin/python3 scripts/analysis/compare_electron_direction.py \
+python3 scripts/analysis/compare_electron_direction.py \
   --reference 'recon_ref/run03/*.root' --test 'recon_test/run03/*.root' \
   --reference 'recon_ref/run06/*.root' --test 'recon_test/run06/*.root' \
   --src -380 -1090 -1412 --label '20261116 run03+06' --out figures/direction
@@ -78,6 +78,7 @@ TPC だけなら `smile3_tpc_raw`、TPC と PSA は `smile3_etcc_raw` で作り�
 1. EricaNext をビルドしておく(`bash scripts/env/build_ericanext.sh`)。
 2. Jupyterでは、PyROOT・numpy・scipyと解析に必要なライブラリを利用できるPythonカーネルを選びます。
    ノートブックはリポジトリの中のどこから開いても、リポジトリの場所を自分で探します。
+   `scripts/` のスクリプトは、ノートブックからはこのカーネルの Python(`sys.executable`)で流します。説明の中のコマンド例の `python3 scripts/...` も、同じ PyROOT・numpy の入った Python のことです。
 3. 入力と出力: 各ノートブックの冒頭のセル「入力と出力」に絶対パスで書きます。データ量が大きいので、どちらもリポジトリの外(NAS など)に置きます。
    `<書き換え>` が残っているとエラーで止まるので、自分の環境のパスに書き換えてから実行してください。
 4. データ(入力の既定値):
@@ -88,7 +89,7 @@ TPC だけなら `smile3_tpc_raw`、TPC と PSA は `smile3_etcc_raw` で作り�
    | TPC のモジュール(1, 7, 8, 9, 12) | 2026-06-23 の TPC_cal(`run_20260623T072649Z`、23 ボード、約 4 GB) | `RUN_DIR`(`<書き換え>`。ランのディレクトリ `run_20260623T072649Z`) |
    | 10_PSA_Event、11_Reconstruct | 2026-11-02 の ETCC(`20261102_run04`、TPC + PSA) | `DATA = /mnt/nas_eureka/SMILE-3FM_data`。研究室の NAS |
 
-チェーンの出力は冒頭のセルの `CACHE`(既定は `/mnt/nas_eureka/onoda/<書き換え>/EricaNext_tutorial`)に置き、ノートブックの間で共有します。
+チェーンの出力は冒頭のセルの `CACHE`(既定は `/mnt/nas_eureka/<書き換え>/EricaNext_tutorial`)に置き、ノートブックの間で共有します。
 共有するので、全ノートブックで同じ `CACHE` を指定してください。
 最初に実行したノートブックがチェーンを流し、以降は再利用します。
 

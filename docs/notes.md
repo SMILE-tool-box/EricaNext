@@ -43,7 +43,7 @@
 
 EricaNext の PSA の ch は、2026-11-20 から **ADC 番号**(1, 2, 4, 8, 16, 32 → ch 0〜5)です(読み方は [modules.md](modules.md#psa-の-raw-ファイルの読み方とチャンネル番号))。それより前のファイルや別のツールとは番号が違うので、比べるときは気をつけてください。
 
-- `psa_decode.py` の出力(HDF5)の ch は **5 − ADC 番号**です(DataCount のビットの順)。EricaNext も 2026-11-19 まではこの番号でした。比べるときは ch を 5 − ch に読み替えます。
+- PSA の Python の解析(リポジトリ haru2510/QL の `PSA_analysis/src_onoda/`)の `psa_decode.py` の出力(HDF5)の ch は **5 − ADC 番号**です(DataCount のビットの順)。EricaNext も 2026-11-19 まではこの番号でした。比べるときは ch を 5 − ch に読み替えます。
   - ADC 番号に変えたのは、20261115 run03 のミューオンの飛跡で、飛跡の通った HA のブロックとヒットのあったブロックが、ADC 番号と配置図で 96 %(底面)・91 %(側面)一致し、5 − ADC 番号では配置図と 180° 回った向きになったためです。
 - `calib/psa/` の位置・エネルギーの表は付け替え済みです(各ファイルのコメントの行に書いた ch の番号は古い番号のまま)。
 - raw ROOT(`PSA_RawTreeWriter/run_info`)の `schema_version` が 2 なら ch = ADC 番号、1(2026-11-19 までに作ったもの)なら ch = 5 − ADC 番号です。`PSA_ReadData` は schema 1 のファイルを読むときに ch を付け替える(警告を 1 行出す)ので、前の raw ROOT はそのまま使えます。

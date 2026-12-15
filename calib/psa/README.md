@@ -8,7 +8,7 @@ PSA（シンチレータの HA）の較正ファイルの置き場です。較�
 
 | ファイル | 中身 | 読むモジュール（設定） | 作り方 |
 | --- | --- | --- | --- |
-| `psa_param.csv` | HA ごとのボードのシリアル番号、IP、HV、DAC と、温度センサー 6 個（TL, TR, ML, MR, BL, BR）の較正係数（`_A`, `_B`）。`CAL_NOTE` 列は仮の値の印 | `PSA_CalcFADC`（`psa_param_file`） | `PSA_analysis/param/psa_param_20261029.csv` のコピー |
+| `psa_param.csv` | HA ごとのボードのシリアル番号、IP、HV、DAC と、温度センサー 6 個（TL, TR, ML, MR, BL, BR）の較正係数（`_A`, `_B`）。`CAL_NOTE` 列は仮の値の印 | `PSA_CalcFADC`（`psa_param_file`） | PSA の Python の解析(リポジトリ haru2510/QL)の `PSA_analysis/param/psa_param_20261029.csv` のコピー |
 | `position_haNN.csv` | ピクセルの位置。列は `ch,No,x,y,z,n,m`。ch（0〜5）ごとに 8 × 8 = 64 点で、バタフライマップ上の (x, y) とピクセルの番号 (n, m) の対応 | `PSA_Calibration`（`position_dir`） | `make_psa_position.py`、[PSA_Position.ipynb](../../tutorials/4_MakeCalibration/PSA_Position.ipynb) |
 | `temp_gain_haNN.csv` | 温度によるゲインの変化。列は `ch,temp,gain,photopeak,hits`。1 °C ごとの相対ゲイン（基準の温度で 1） | `PSA_Calibration`（`temp_gain_dir`） | `make_psa_temp_gain.py`、[PSA_TempGain.ipynb](../../tutorials/4_MakeCalibration/PSA_TempGain.ipynb) |
 | `energy_haNN.csv` | ピクセルごとのエネルギーの係数。列は `ch,n,m,p0,p1,src,…`。エネルギー = `p0` + `p1` × 温度補正後の波高。`src` は係数の求め方 | `PSA_Calibration`（`energy_dir`） | `make_psa_energy.py`、[PSA_Energy.ipynb](../../tutorials/4_MakeCalibration/PSA_Energy.ipynb) |
@@ -66,8 +66,10 @@ n, m の向きは `x_hg`, `y_hg`(4 隅の信号の重心)で決まるので、�
 
 ### 作り方(`scripts/calib/make_psa_geometry.py`)
 
+numpy の入った Python で実行します。
+
 ```bash
-/usr/bin/python3 scripts/calib/make_psa_geometry.py calib/detector_coordinates/SM3_Inner_3atm.step -o calib/psa/geometry.csv
+python3 scripts/calib/make_psa_geometry.py calib/detector_coordinates/SM3_Inner_3atm.step -o calib/psa/geometry.csv
 # 既にあるファイルを置き換えるときは --overwrite。数秒で終わる
 ```
 

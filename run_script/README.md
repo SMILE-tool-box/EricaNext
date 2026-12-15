@@ -5,7 +5,7 @@
 | [`run_chain.py`](run_chain.py) | 設定ファイルを指定してチェーンを流す。**通常はこれを使う** |
 | [`run_runs.sh`](run_runs.sh) | 複数のランに `run_chain.py` を順に流す(1 ランに 1 ファイル) |
 | [`plot_track3d.py`](plot_track3d.py) | `TOT_Skewness/tot_skewness` の点群から 1 イベントの飛跡を 3 次元で描く |
-| [`psa_position_nm.py`](psa_position_nm.py) | `peak_search.py` の `position_haNN.csv` にピクセル番号 `n, m` を足して `calib/psa/` に書く(numpy の入った Python で実行) |
+| [`psa_position_nm.py`](psa_position_nm.py) | PSA の Python の解析(リポジトリ haru2510/QL)の `peak_search.py` が書いた `position_haNN.csv` に、ピクセル番号 `n, m` を足して `calib/psa/` に書く(numpy の入った Python で実行)。今は `scripts/calib/make_psa_position.py` が `n, m` まで書くので、ふつうは使わない |
 | [`anl_run.py`](anl_run.py) | `run_chain.py` が使う、失敗を終了コードにするための関数(直接は実行しない) |
 
 基本の使い方(2 段階の流れ、設定の名前、パラメータの変え方)は [リポジトリの README](../README.md#使い方) にあります。このページは `run_chain.py` の引数の一覧です。
@@ -78,7 +78,7 @@ Python からまとめて分けて流すときは、`scripts/calib/parallel_chai
 bash run_script/run_runs.sh <設定> <出力ディレクトリ> <ラン>... [-- <run_chain.py の引数>...]
 
 # 例: 2026-06-18 のランをすべて
-bash run_script/run_runs.sh smile3_tpc_raw ../root_data/raw_0618 ../mount_data/storage_g0/run_20260618*
+bash run_script/run_runs.sh smile3_tpc_raw root_data/raw_0618 mount_data/storage_g0/run_20260618*
 ```
 
 出力は `<出力ディレクトリ>/output_<ラン名>.root` です。
@@ -89,8 +89,8 @@ bash run_script/run_runs.sh smile3_tpc_raw ../root_data/raw_0618 ../mount_data/s
 ## plot_track3d.py
 
 ```bash
-python3 run_script/plot_track3d.py [<エントリー番号>]
+python3 run_script/plot_track3d.py <再構成の ROOT> [<エントリー番号>]
 ```
 
-読むファイルは中の `ROOT_FILE` です。`uproot`、`awkward`、`matplotlib` が要ります。
+`TOT_Skewness/tot_skewness` の `<エントリー番号>` 行目(既定 0)を描き、今いるディレクトリに `track3d_entry<番号>.png` を書きます。`uproot`、`awkward`、`matplotlib` が要ります。
 点群は `TPC_TOT_Skewness` のパラメータ `flag_save_cloud: true`(`smile3_tpc_only` の既定)で保存されます。
