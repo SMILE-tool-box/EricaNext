@@ -28,30 +28,45 @@ cd EricaNext
 
 ## 2. 環境を確認する
 
-ROOT と ANLNext の環境(各自の設定スクリプト)を有効にしたあと、まず確認します。
+ROOT と ANLNext の環境(各自の設定スクリプト)を有効にしてから、足りないものが無いかを確かめます。データは読まず、何もインストールしません。
 
 ```bash
-# ビルドの前: ツール、Python の開発ヘッダー、ANLNext の import
-python3 scripts/env/check_environment.py --mode build
-
-# ビルドのあと: EricaPy と、較正・ノートブック用の依存関係も
-python3 scripts/env/check_environment.py --mode all
+python3 scripts/env/check_environment.py --mode build   # ビルドの前
+python3 scripts/env/check_environment.py --mode all     # ビルドのあと
 ```
 
-`OK` / `NG` と対処の案内を表示し、NG があれば終了コード 1 になります。データは読まず、パッケージのインストールやビルドもしません。
-Boost の検出・リンクや依存関係全体の整合は、実際の CMake のビルドで確かめます。
+項目ごとに `OK` / `NG` を出し、NG には対処の案内が付きます(NG が 1 つでもあれば終了コード 1)。
 
-Python が複数ある場合は、用途ごとに指定できます。
+| `--mode` | 確かめること |
+| --- | --- |
+| `build` | cmake・make・swig・root-config、C++17 のコンパイラ、`ANLNEXT_INSTALL`、Python の開発ヘッダー、`import anlnext` |
+| `run` | チェーンを流す Python で `import anlnext` と `import EricaPy`(ビルドのあと) |
+| `notebook` | 解析の Python で `import ROOT`(PyROOT)・numpy・scipy・matplotlib・Jupyter |
+| `all` | 上の全部 |
+
+Boost が見つかるかは確かめません(ビルドのときに分かります)。
+
+### Python を 2 つ使うとき
+
+EricaNext は、Python を次の 2 つの用途に使います。
+
+- **チェーンを流す Python**: `run_chain.py` を動かします。ANLNext と、ビルドした `EricaPy` を読み込みます。`EricaPy` はビルドに使った Python でしか読み込めません。
+- **解析の Python**: ノートブックと `scripts/` のスクリプトを動かします。PyROOT・numpy・scipy・matplotlib・Jupyter を使います。
+
+ふつうは 1 つの Python で両方をまかなえるので、上のコマンドのままで構いません(`python3` を両方の用途として確かめます)。
+
+ANLNext を入れた Python に PyROOT が無いときなどは、用途ごとに別の Python を使えます(例: チェーンは conda の Python、解析は PyROOT の入ったシステムの Python)。
+そのときは、確認にも 2 つの Python のパスを渡します。
 
 ```bash
 python3 scripts/env/check_environment.py --mode all \
-  --python "<チェーン実行用の Python のパス>" \
-  --analysis-python "<解析用の Python のパス>"
+  --python <チェーンを流す Python のパス> \
+  --analysis-python <解析の Python のパス>
 ```
 
-- `--python`: ANLNext・EricaPy のビルドとチェーンの実行に使う Python。
-- `--analysis-python`: PyROOT・numpy・scipy・matplotlib・Jupyter を使う Python。省略すると `--python` と同じ Python を確かめます。
-- チェーンだけなら `--mode run`、解析用の Python だけなら `--mode notebook`。Jupyter のカーネル名「EricaNext」が登録されているかは、合否に入れません。
+- `--python` を省略すると、このスクリプトを動かした Python を確かめます。`--analysis-python` を省略すると、`--python` と同じ Python を確かめます。
+- ビルド(次の節)も、チェーンを流す Python 向けにします。
+- ノートブックでは、解析の Python をカーネルに選びます(カーネルが登録されているかは確かめません)。
 
 ## 3. EricaNext をビルドする
 
@@ -62,6 +77,9 @@ bash scripts/env/build_ericanext.sh
 
 `ANLNEXT_INSTALL` は、ANLNext をインストールしたディレクトリ(`include/anlnext/` と `lib/` がある場所)です。
 ANLNext の環境の設定スクリプトがすでにこの変数を設定しているなら、1 行目は要りません(`echo $ANLNEXT_INSTALL` で確かめられます)。
+
+`EricaPy` は、`python3`(環境変数 `PYTHON` があればその Python)向けにビルドします。
+チェーンを流す Python が `python3` でないときは、`PYTHON=<チェーンを流す Python のパス> bash scripts/env/build_ericanext.sh` とします。
 
 `build/` でビルドし、リポジトリの `install/` に入れます(`/usr/local` には入れないので `sudo` は要りません)。
 `run_script/run_chain.py` は `install/lib/python` の `EricaPy` を自分で読み込むので、`PYTHONPATH` を設定しなくても動きます。
