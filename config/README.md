@@ -93,6 +93,24 @@
 
 較正ファイルの内容・作成方法は [PSA較正](../calib/psa/README.md) と [TPC較正](../calib/tpc/README.md) を参照してください。
 
+## Python から設定ファイルを写して書き換える
+
+ノートブックやスクリプトでは、`ericanext_config.write_config(元の設定, 変える値, 保存先)` で、設定ファイルを写して一部の値を書き換えたものを保存できます。
+保存した JSON を `run_chain.py` に渡します。変えた値は `_comment` に書かれるので、出力と一緒に置けば、どの値で流したかが残ります。
+
+```python
+import sys; sys.path.insert(0, "<リポジトリ>/config")
+import ericanext_config as ec
+cfg = ec.write_config("smile3_reconstruct",
+                      {"TPC_TOT_Skewness": {"flag_save_cloud": True},          # "parameters" と同じ入れ子
+                       "Reconstruct": {"source_position": [0.0, 0.0, -152.0]}},
+                      "<出力のフォルダ>/smile3_reconstruct_cloud.json")
+# python3 run_script/run_chain.py <cfg> --root-input <raw ROOT> -o <出力>
+```
+
+- 小数のパラメータは `30.0` のように書きます。チェーンに無いモジュールの値を書くとエラーで止まります。
+- `{repo}` などの置き換え文字は、写したファイルにもそのまま残ります(読み込むときに置き換わる)。
+
 ## 第 2 段階の入力
 
 第 2 段階の設定では、`TPC_ReadData.root_file`・`PSA_ReadData.root_file` に第 1 段階の raw ROOT を指定します(ふつうは `run_chain.py --root-input` で渡すので、設定ファイルでは空のまま)。

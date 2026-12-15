@@ -93,6 +93,9 @@ TPC だけなら `smile3_tpc_raw`、TPC と PSA は `smile3_etcc_raw` で作り�
 最初に実行したノートブックがチェーンを流し、以降は再利用します。
 
 チュートリアル専用の関数は使わず、実際に使うときと同じ手順で書いています。
+パラメータを変えて流すところは、`--set` を使わず、設定ファイルを写して値を書き換えたもの(`ericanext_config.write_config`)を出力のフォルダに保存してから、そのファイルを `run_chain.py` に渡します。どの値で流したかは、その JSON に残ります。
+
+2026-12-15 にこの形に変えたので、`PSA_Energy` と `TPC_EnergyCalibration` は、前に作った出力があるフォルダで流し直すと「条件が違う」と止まります(結果は同じ)。別の出力先にするか、前の出力を消してから流してください。
 
 - チェーンの実行: `run_script/run_chain.py`(設定ファイル `config/stage1/*.json, config/stage2/*.json` を指定)をノートブックから `subprocess` で実行
 - 較正ファイルを作る: `scripts/calib/*.py` を `subprocess` で実行

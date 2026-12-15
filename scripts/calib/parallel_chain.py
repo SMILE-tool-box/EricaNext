@@ -1,17 +1,18 @@
 """Run run_chain.py on raw ROOT files in parallel, each run split into parts of rows (run_chain.py --first-entry, -n).
 
     from parallel_chain import run_parallel
-    outs = run_parallel([(raw, CACHE / "psa_cal_run06.root"), ...], "smile3_psa", ["--set", "..."],
+    outs = run_parallel([(raw, CACHE / "psa_cal_run06.root"), ...], "smile3_psa",   # or a config file .json
                         chunk_events=10_000_000, max_jobs=8)
     # outs[i]: list of output ROOT files of the i-th input (one file per part), in row order
 
 - The parts of one run are <out stem>.partNNN.root (NNN from 000), each with a log <part>.log and the conditions
-  <part>.inputs.json (command, raw file size and modification time). A part whose output exists is reused only
+  <part>.inputs.json (command, raw file size and modification time, and the SHA-256 of a .json config file). A part whose output exists is reused only
   when its conditions are the same; otherwise this stops (give another output directory or delete the files).
 - An output <out> that already exists as one file (from a run without parts) is used as it is.
 - The rows of a part are independent of the other parts (each row is one event of the raw ROOT), so the parts
   together are the same as one run over the whole file.
 """
+import hashlib
 import json
 import subprocess
 import sys
@@ -45,6 +46,8 @@ def _plan(raw, out, config, args, chunk_events, python):
         return [], [out]
     n = n_rows(raw)
     st = raw.stat()
+    config = str(config)
+    config_file = hashlib.sha256(Path(config).read_bytes()).hexdigest() if config.endswith(".json") else None
     jobs, outs = [], []
     for k, first in enumerate(range(0, n, chunk_events)):
         part = out.with_name(f"{out.stem}.part{k:03d}.root")
@@ -52,6 +55,9 @@ def _plan(raw, out, config, args, chunk_events, python):
         cmd = [str(python), str(RUN_CHAIN), config, "--root-input", str(raw), "-o", str(part),
                "--first-entry", str(first), "-n", str(count), *[str(a) for a in args]]
         stamp = {"command": cmd, "raw_size": st.st_size, "raw_mtime_ns": st.st_mtime_ns}
+        if config_file is not None:
+            # a written config file (ericanext_config.write_config): its contents are part of the conditions
+            stamp["config_sha256"] = config_file
         stamp_file = part.with_name(part.name[:-len(".root")] + ".inputs.json")
         if part.exists():
             if not stamp_file.exists() or json.loads(stamp_file.read_text()) != stamp:

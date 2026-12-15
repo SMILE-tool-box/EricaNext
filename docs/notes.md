@@ -10,6 +10,7 @@
 - [raw ROOT を NAS に直接書かない](#raw-root-を-nas-に直接書かない)
 - [較正ファイル](#較正ファイル)
 - [前の名前のファイル・なくなったパラメータ](#前の名前のファイルなくなったパラメータ)
+- [ノートブックの出力を使い回すとき](#ノートブックの出力を使い回すとき)
 
 ## 以前の main(2998ea7)から移る人へ
 
@@ -72,3 +73,9 @@ NAS に直接書いた大きな raw ROOT に、0 で埋まった穴ができた�
 - TPC の raw ROOT の書き手の名前は、`RawTreeWriter_sm3` → `TPC_RawTreeWriter` → `RawTreeWriter`(TPC と PSA をまとめた)と変わりました。保存のパス(`TPC_RawTreeWriter/raw` など)は変えていないので、前に作った raw ROOT もそのまま読めます(後段のスクリプトは古い名前の ROOT も見分けて読む)。
 - `TPC_ReadData` から、飛跡・波形の積算、閾値による選別、PNG の保存(`Image_A_C`、`FADC_TH`、`save_track_png`、`save_fadc_png`、`save_fadc_*_filter` など)をなくしました。設定ファイルや `--set` に残っているとエラーで止まるので、取り除いてください。図は第 1 段階の raw ROOT から後段で描きます(飛跡の積算は [TPC_DriftVelocity](../tutorials/4_MakeCalibration/TPC_DriftVelocity.ipynb)、イベントごとの飛跡・波形は [TPC_ReadData](../tutorials/1_DataIO/modules/1_TPC_ReadData/TPC_ReadData.ipynb))。
 - `RawTreeWriter` の `save_hits`・`save_fadc`・`save_threshold` もなくしました(全ヒット・全波形を必ず保存する)。
+
+## ノートブックの出力を使い回すとき
+
+ノートブックは、パラメータを変えて流すところを、2026-12-15 から「設定ファイルを写して書き換えたものを渡す」形にしました(前は `--set`)。結果は同じです。
+`PSA_Energy`(`scripts/calib/parallel_chain.py`)と `TPC_EnergyCalibration` は、出力を使い回す前にコマンドが前と同じかを確かめるので、前に作った出力があるフォルダで流し直すと「条件が違う」と止まります。別の出力先にするか、前の出力を消してから流してください。
+

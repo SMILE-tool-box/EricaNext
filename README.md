@@ -78,6 +78,7 @@ python3 run_script/run_chain.py my_reconstruct.json --root-input <raw ROOT> -o <
 ```
 
 各パラメータの説明は、設定ファイルの中の `_doc`(単位は `_units`)にあります。設定ファイルの書き方は [config/README.md](config/README.md) です。
+Python やノートブックからは、`config/ericanext_config.py` の `write_config` で同じこと(写して書き換えて保存する)ができます([config/README.md](config/README.md#python-から設定ファイルを写して書き換える))。
 
 ## 次に読むもの
 
