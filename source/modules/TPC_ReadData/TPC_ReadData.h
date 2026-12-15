@@ -55,6 +55,8 @@ public:
   unsigned           Get_SEvtID()     const {return sevt_id_;};
   // row of root_file read for this event (-1 without ROOT input)
   long long          Get_RootRow()    const {return root_tree_ ? root_entry_-1 : -1;};
+  // true once mod_initialize has started (modules are initialized in chain order)
+  bool               Initialized()    const {return initialized_;};
   // header time word N_time of anode / cathode board i (index in Get_AnodeID() / Get_CathodeID())
   unsigned           Get_AnodeTime(int i)   const {return root_tree_ ? root_at_->at(i) : Anode[i]->GetNtime();};
   unsigned           Get_CathodeTime(int i) const {return root_tree_ ? root_ct_->at(i) : Cathode[i]->GetNtime();};
@@ -72,6 +74,7 @@ public:
   };
   
  private:
+  bool initialized_ = false;
   std::string root_file_;
   std::unique_ptr<TFile> root_input_;
   TTree* root_tree_ = nullptr;

@@ -14,6 +14,7 @@ ANLStatus TPC_ReadData::mod_define(){
 }
 
 ANLStatus TPC_ReadData::mod_initialize(){
+  initialized_ = true;
   if(!root_file_.empty()) return InitializeROOT();
   if(exist_module("SaveFile")){
     SaveFile* saveModule = nullptr;

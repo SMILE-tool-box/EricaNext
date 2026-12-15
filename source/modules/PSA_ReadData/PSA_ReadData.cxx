@@ -98,6 +98,12 @@ ANLStatus PSA_ReadData::mod_initialize(){
 
   if(sync_tpc_ && exist_module("TPC_ReadData")){
     get_module("TPC_ReadData", &tpc_);
+    // PSA_ReadData follows the event TPC_ReadData has just read, so TPC_ReadData must come first in the chain.
+    // Modules are initialized in chain order: TPC_ReadData not initialized yet = it comes after PSA_ReadData.
+    if(!tpc_->Initialized()){
+      std::cerr << "PSA_ReadData: TPC_ReadData must come before PSA_ReadData in the chain (sync_tpc: true)" << std::endl;
+      return AS_CRITICAL_ERROR_TO_FINALIZE;
+    }
     sync_ = true;
     std::cout << "PSA_ReadData: following the events of TPC_ReadData (its trigger counter)" << std::endl;
   }

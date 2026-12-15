@@ -66,8 +66,8 @@ for f in config_flow stage1_flow stage2_flow; do dot -Tpng -Gdpi=150 docs/figure
 
 | 項目 | 動作・条件 |
 | --- | --- |
-| 実行順 | 設定ファイルの `chain` の順。TPC + PSA では `TPC_ReadData` → `PSA_ReadData` の順にする |
-| イベントの同期 | `PSA_ReadData.sync_tpc: true` で TPC のトリガーカウンタに合わせる |
+| 実行順 | 設定ファイルの `chain` の順。TPC + PSA では `TPC_ReadData` → `PSA_ReadData` の順にする(`PSA_ReadData` は、`TPC_ReadData` がそのイベントで読んだトリガーカウンタ・行に合わせるため。逆の順だと `PSA_ReadData` が初期化で止まる) |
+| イベントの同期 | `PSA_ReadData.sync_tpc: true` で TPC のイベントに合わせる(生データはトリガーカウンタ、raw ROOT は行) |
 | TPC のゲインの較正 | `TPC_Calibration.NoCalData: false` でゲインマップを使う |
 | 再構成の対象 | PSA が 1 ヒット、かつ TPC のエネルギーが有効なイベント |
 | `TPC_TOT_Skewness.plane_hits` | 既定 true。散乱点と電子の向きを、飛跡のどのヒットから決めるか(下) |
