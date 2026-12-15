@@ -35,16 +35,43 @@
 | ├ [`PSA_TempGain`](4_MakeCalibration/PSA_TempGain.ipynb) | 温度ごとの相対ゲイン → `calib/psa/temp_gain_haNN.csv` |
 | └ [`PSA_Energy`](4_MakeCalibration/PSA_Energy.ipynb) | ピクセルごとの hg_corr → keV(Cs-137 の 662 keV)→ `calib/psa/energy_haNN.csv` |
 
-## TPC解析の基本手順
+## 入力は第 1 段階の raw ROOT
 
-1. `smile3_tpc_raw`（`TPC_ReadData → RawTreeWriter`）で生データを一度ROOTに変換します。コマンド例は[リポジトリのREADME](../README.md#使い方まずここ)を参照してください。
-2. 較正・診断のノートブックには、作成済みROOTを `RAWS` に指定します。波形積算・スペクトル・ゲイン・ドリフト速度の計算時に、生データの変換は繰り返しません。
+較正・診断・解析のノートブックは、どれも第 1 段階で作った raw ROOT を入力にします([リポジトリの README](../README.md#使い方))。
+生データの変換は 1 回だけで、波形の積算・スペクトル・ゲイン・ドリフト速度の計算や再構成では、raw ROOT を読み直します。
+TPC だけなら `smile3_tpc_raw`、TPC と PSA は `smile3_etcc_raw` で作ります。流れの例は [`RawROOT_Pipeline.ipynb`](1_DataIO/RawROOT_Pipeline.ipynb) にあります。
 
-汎用の入力として残す場合は `save_hits: true`、`save_fadc: true`、`save_threshold: 0.0` を使います。
-ゲインのfitだけをやり直す場合は、既存のスペクトルROOTを再利用してfitのセルから実行します。
-モジュール解説・PSA較正ノートブックも、最初に生情報のROOTを用意し、以降はROOTを読み込む手順です。
-再構成も `--root-input` でRawTreeWriterのROOTを入力にします。TPC＋PSAでは第1段階に `smile3_etcc_raw` を使い、両検出器の生情報を同じROOTに保存してください。
-実行例は [`RawROOT_Pipeline.ipynb`](1_DataIO/RawROOT_Pipeline.ipynb) にあります。
+## 解析のスクリプト
+
+ノートブックの中で使っているスクリプトは、コマンドラインからも流せます(`/usr/bin/python3` など PyROOT・numpy の入った Python で)。
+
+### ETCC のカット比較(`scripts/analysis/compare_etcc_cuts.py`)
+
+再構成の ROOT の `Reconstruct/single_hit` と `TOT_Skewness/tot_skewness` から、カットの段ごと(追加なし、fiducial、dE/dx、両方、両方 + α)のエネルギースペクトル、方向図、線源の位置からの ARM と SPD を描きます。手順と図は [ETCC_CutComparison](3_Reconstruction/ETCC_CutComparison.ipynb)。
+
+```bash
+/usr/bin/python3 scripts/analysis/compare_etcc_cuts.py 'recon/*.part*.root' \
+  --out figures/etcc --src 0 0 -152 --label '20261115 run03' --alpha 0.5 --bins 24
+```
+
+- `--src` は線源の位置(検出器の座標 [mm])。方向図・ARM・SPD は E0 = 630〜700 keV(`--emin` / `--emax`)、スペクトルは E0 で絞らない。Eg の追加のカットはしない。
+- fiducial は、飛跡全体が外壁・ドリフト領域の両端から `--margin`(既定 5 mm)内側にあること。dE/dx は SMILE-2+ と同じ 2 気圧の帯と飛程の上限 270 mm(`--len-scale` 既定 1.0。SMILE-3 で最適化したものではない)。
+- `--projection zenith`(既定、天頂角を半径にする)か `lambert`(Lambert 正積)。正確な式・入力・残った事象の数は出力の `selection_summary.json`。
+- `evt_id`・`track_min`・`track_max` の無い古い ROOT は再構成し直す(追加のカットなしの図だけなら `--baseline-only`)。TPC と PSA は同じ座標系と仮定している。
+
+### 電子の向きの決め方の比較(`scripts/analysis/compare_electron_direction.py`)
+
+同じランを 2 通りに再構成した出力(reference と test)から、電子の向きの決め方ごとに、カットの段ごとの方向図・SPD・ARM を比べます。手順と結果は [ETCC_TrackDirection](3_Reconstruction/ETCC_TrackDirection.ipynb)。
+
+```bash
+/usr/bin/python3 scripts/analysis/compare_electron_direction.py \
+  --reference 'recon_ref/run03/*.root' --test 'recon_test/run03/*.root' \
+  --reference 'recon_ref/run06/*.root' --test 'recon_test/run06/*.root' \
+  --src -380 -1090 -1412 --label '20261116 run03+06' --out figures/direction
+```
+
+- reference は今の既定、test は `TPC_TOT_Skewness.tot_correction = false`、`coincidence_window_clock = 0`、`Reconstruct.electron_direction = TPC_ElectronDirectionPCA` で再構成したもの。
+- `--reference` と `--test` はランごとに組で渡す。出力は `direction_comparison.png` と `direction_summary.json`。
 
 ## 準備
 

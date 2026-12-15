@@ -1,7 +1,11 @@
 # 設定ファイルの書き方
 
 ここには `run_script/run_chain.py` が読む設定ファイルを置いています。第1段階は `stage1/`、第2段階は `stage2/` に分けています。設定名はフォルダを省略して指定できます。
-このページでは設定ファイルの書き方だけを説明します。スクリプトの使い方は [`run_script/README.md`](../run_script/README.md) にあります。
+このページでは設定ファイルの書き方だけを説明します。使い方は [リポジトリの README](../README.md)、引数は [`run_script/README.md`](../run_script/README.md)、モジュールは [`docs/modules.md`](../docs/modules.md) にあります。
+
+![設定ファイルからチェーンを組む](../docs/figures/config_flow.png)
+
+モジュールの順番とパラメータはすべて設定ファイルに書き、スクリプトには書きません。新しい解析の組み方を作るときは、ここに設定ファイルを足します。
 
 ## 第1段階：生データの保存（stage1/）
 
@@ -17,7 +21,7 @@
 
 | ファイル | チェーン |
 | --- | --- |
-| [`smile3_reconstruct.json`](stage2/smile3_reconstruct.json) | `TPC_ReadData → PSA_ReadData → PSA_CalcFADC → PSA_CenterGravity → PSA_Calibration → PSA_TreeWriter → TPC_CalcFADC → TPC_Calibration → PSA_Event → TPC_TOT_Skewness → Reconstruct` |
+| [`smile3_reconstruct.json`](stage2/smile3_reconstruct.json) | `TPC_ReadData → PSA_ReadData → PSA_CalcFADC → PSA_CenterGravity → PSA_Calibration → PSA_TreeWriter → TPC_CalcFADC → TPC_Calibration → PSA_Event → TPC_TOT_Skewness → TPC_ElectronDirectionPCA → Reconstruct` |
 | [`smile3_tpc_energy.json`](stage2/smile3_tpc_energy.json) | `TPC_ReadData → TPC_CalcFADC → TPC_Calibration`（全イベントのエネルギースペクトル。ゲインマップを指定） |
 | [`smile3_tpc_only.json`](stage2/smile3_tpc_only.json) | `TPC_ReadData → TPC_CalcFADC → TPC_Calibration → TPC_TOT_Skewness` |
 | [`smile3_psa.json`](stage2/smile3_psa.json) | `PSA_ReadData → PSA_CalcFADC → PSA_CenterGravity → PSA_Calibration → PSA_TreeWriter` |
@@ -89,29 +93,7 @@
 
 較正ファイルの内容・作成方法は [PSA較正](../calib/psa/README.md) と [TPC較正](../calib/tpc/README.md) を参照してください。
 
-## Raw ROOTを経由する標準手順
+## 第 2 段階の入力
 
-| 用途 | 第1段階（生データ → ROOT） | 第2段階（ROOT → 解析） |
-| --- | --- | --- |
-| TPC | `smile3_tpc_raw` | `smile3_tpc_only --root-input <ROOT>`、較正・診断スクリプト |
-| PSA | `smile3_psa_raw` | `smile3_psa --root-input <ROOT>` |
-| ETCC | `smile3_etcc_raw` | `smile3_reconstruct --root-input <ROOT>` |
-
-`TPC_ReadData.root_file` と `PSA_ReadData.root_file` は入力ROOTのパスです。
-空文字なら従来の生データ読み込み、指定時は `data_dir`・`extra_data_dirs` を使いません。
-`--root-input` はチェーン内の両readerに同じファイルを指定します。1ファイル/runです。
-生データ入力の `--data-dir`・`--extra-data-dir`・`--raw` と同時には指定しません。
-`reverse_TPC`・`event_id` は第1段階にのみ適用します。後段では保存済みのストリップとIDを使います。
-
-第1段階のRawTreeWriterは全ヒット・レコード・全チャンネルの波形を必ず保存します。保存有無や閾値の設定はありません。
-PSAは `PSA_RawTreeWriter/raw` の生情報を読み戻します。従来の `PSA_TreeWriter/psa` は後段の処理結果です。
-
-PSA rawは1イベント1行で、`board` にpresentボードのID（ゼロヒットのフレームも含む）、
-`board_epoch`、`clk` [1 MHz clock]、`time` [s]、`hit_mask`（bit ch）、`temp_raw` [raw ADC]、
-`adc` [raw ADC, 0–16383] を保存します。
-`temp_raw` はボードごとに6値、`adc` はボード→ch（6）→sample（50）→信号（HG0–3、LG0–3）の順に平坦化した2400値です。
-`run_info` には `board_ids`、`schema_version=1`、`n_sample=50`、`n_sig=8` を記録します。
-TPCとPSAは同一run・同一イベント順で保存し、後段でイベントIDと連番の一致を確認します。
-
-検証は `python3 scripts/check/check_raw_replay.py --data-dir <run> --extra-data-dir <other storage/run>`。
-直接処理と二段階処理の全ツリー・ヒストグラム、raw ROOTの往復一致、不完全な入力の拒否を確認します。
+第 2 段階の設定では、`TPC_ReadData.root_file`・`PSA_ReadData.root_file` に第 1 段階の raw ROOT を指定します(ふつうは `run_chain.py --root-input` で渡すので、設定ファイルでは空のまま)。
+raw ROOT の中身は [`docs/modules.md`](../docs/modules.md#raw-root-の中身第-1-段階の出力) にあります。

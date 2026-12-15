@@ -279,7 +279,7 @@ TPCのTOT座標の面番号（strip/384）は0:(+X,-Y)、1:(+X,+Y)、2:(-X,+Y)�
 
 2026-11-20: GEM の位置 `z_gem_mm` を 10 mm → 5 mm に(`smile3_tpc_only`、`smile3_reconstruct`、`make_tpc_drift_velocity.py` の既定、TPC_DriftVelocity.ipynb、`plot_detector_coordinates.py`)。CAD の 10 mm は 2 枚目の GEM を入れた構成の位置で、今の構成(GEM 1 枚)は 5 mm(`calib/detector_coordinates/README.md` などの説明もそう直した)。`calib/tpc/drift_velocity.dat` を z_gem = 5 mm で作り直した: 端のクロック(clock_offset 133.69、天板 926.4)は同じで、端の間が 307 → 312 mm になり velocity 0.38728 → 0.39358 mm/clock。生データは読み直さず、TPC_DriftVelocity.ipynb が保存した `etcc_drift_20261115_run03/tracks.root` のクロック分布に同じ `analyze()` をかけた(10 mm で前のファイルと全桁一致を確認)。
 
-2026-11-20: PSA の ch を ADC 番号にした(`PSA_Board`。ADC 番号 1, 2, 4, 8, 16, 32 → ch 0〜5。前は `psa_decode.py` の出力と同じ 5 − ADC 番号)。README の「PSA の raw ファイルの読み方とチャンネル番号」に読み方を書いた。
+2026-11-20: PSA の ch を ADC 番号にした(`PSA_Board`。ADC 番号 1, 2, 4, 8, 16, 32 → ch 0〜5。前は `psa_decode.py` の出力と同じ 5 − ADC 番号)。docs/modules.md の「PSA の raw ファイルの読み方とチャンネル番号」に読み方を書いた。
 - きっかけ: ミューオンの飛跡(20261115 run03、点群つき 20 万行、直線の飛跡 1506 本)で、飛跡の通った HA のブロックと 1 MeV 以上か飽和したヒットのブロックを比べると、前の ch では全 HA で配置図と 180° 回った並び(ch → 5 − ch)だった。ADC 番号にすると配置図のまま(`make_psa_geometry.py` の `FIG_CH = [0, 1, 2, 3, 4, 5]`)で、底面 96 %・側面 91 % 一致(新しいビルドで通して確認)。
 - 途中で小野田の順(`FIG_CH = [1, 0, 3, 2, 5, 4]`)も試したが、一致は 31 % だった(行の向きが逆)。
 - `calib/psa/position_haNN.csv`、`energy_haNN.csv` の ch 列を 5 − ch に付け替えた(コメントの行の ch は古い番号のまま、そのことを 1 行書いた)。この AGENTS.md の 2026-11-19 までの記述の ch 番号も古い番号(5 − ADC 番号)。
@@ -329,3 +329,5 @@ TPCのTOT座標の面番号（strip/384）は0:(+X,-Y)、1:(+X,+Y)、2:(-X,+Y)�
 - 確認: 名前を変える前のビルドの出力と、`smile3_reconstruct`(20261115 run03 の raw ROOT の 3000 行、点群つき・線源の位置あり)、同じく ToT 補正なし + PCA(古い名前の `--set` と `electron_direction` で渡した)、`smile3_tpc_only`、`smile3_tpc_energy`(3000 行)、`smile3_tpc_raw`(6 月の TPC の生データ 2000 イベント)の全オブジェクト(ツリーの全行、ヒストグラムの全ビン)が一致。名前を変える前の `smile3_tpc_only.json`(古い名前のまま)で流した出力も一致。`check_environment.py --mode all` も通る。
 - README と `docs/figures/` の図(第 1・第 2 段階、設定ファイルからチェーンを組む)を Mermaid から Graphviz の PNG にした(元は `docs/figures/*.dot`)。
 
+
+2026-12-15: ドキュメントを最初の人向けに分けた。README(400 → 約 120 行)はインストール・2 段階の使い方・パラメータの変え方(設定ファイルを写して書き換える)・次に読むものだけにした。移した先: `docs/modules.md`(モジュールの一覧、設定ごとのチェーンと図、raw ROOT の中身、PSA の raw の読み方と ch)、`docs/notes.md`(注意書き: 以前の main から移る人へ、名前の変更、PSA の ch の番号、ランの指定、raw ROOT を NAS に直接書かない、較正ファイル、なくなったパラメータ)、`docs/install.md`(依存関係、ビルド、環境確認の詳細)、`run_script/README.md`(`run_chain.py` の引数の一覧。`--set` は「その場で値を試す」として、ふだんは設定ファイルを書き換える)、`tutorials/README.md`(解析スクリプト `compare_etcc_cuts.py`・`compare_electron_direction.py` の使い方)。`config/README.md` の raw ROOT の説明は `docs/modules.md` に移し、PSA の `schema_version` を 2 に直した。「PSA の raw ファイルの読み方とチャンネル番号」へのリンク(ノートブック 8 冊、`calib/psa/README.md`)は `docs/modules.md` に向けた。ノートブックの `--set` をやめるのはまだ(次の作業)。
