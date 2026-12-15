@@ -150,7 +150,7 @@ ch4 ch5      ↓ r
 
 と並びます。ブロックどうしの間隔は 54 mm(`BLOCK_STEP`)です。
 
-データの ch は ADC 番号で、配置図の番号と同じです(docs/modules.md の「PSA の raw ファイルの読み方とチャンネル番号」)。
+データの ch は ADC 番号で、配置図の番号と同じです([docs/data_format.md の「チャンネル番号」](../../docs/data_format.md#チャンネル番号))。
 `FIG_CH`(データの ch c が配置図の ch `FIG_CH[c]` のブロックにある)は、2026-11-20 から `[0, 1, 2, 3, 4, 5]` です。ch ごとに、f = `FIG_CH[c]` として
 
 ```

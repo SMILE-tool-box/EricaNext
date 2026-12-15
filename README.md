@@ -84,7 +84,8 @@ Python やノートブックからは、`config/ericanext_config.py` の `write_
 
 | 知りたいこと | 場所 |
 | --- | --- |
-| モジュールごとの役割と出力、raw ROOT の中身 | [docs/modules.md](docs/modules.md) |
+| モジュールごとの役割と出力 | [docs/modules.md](docs/modules.md) |
+| 生データのファイルと raw ROOT の中身(PSA の ch の番号など) | [docs/data_format.md](docs/data_format.md) |
 | 注意しておくこと(前の版から変わったこと、PSA の ch の番号など) | [docs/notes.md](docs/notes.md) |
 | `run_chain.py` のほかの引数(イベント数、並列で流す、`--set` など) | [run_script/README.md](run_script/README.md) |
 | 設定ファイルの書き方 | [config/README.md](config/README.md) |
@@ -102,4 +103,4 @@ Python やノートブックからは、`config/ericanext_config.py` の `write_
 | [`calib/`](calib/) | 較正ファイル: [`psa/`](calib/psa/README.md)(PSA)、[`tpc/`](calib/tpc/README.md)(TPC)、[`detector_coordinates/`](calib/detector_coordinates/README.md)(CAD と検出器の座標系) |
 | [`scripts/`](scripts/) | 較正ファイルを作る(`calib/`)、解析(`analysis/`)、確認(`check/`)、ビルド(`env/`)のスクリプト |
 | [`tutorials/`](tutorials/README.md) | チュートリアル(まず `0_Introduction` で SMILE-3 の構成と座標系) |
-| [`docs/`](docs/) | 説明(モジュール、注意すること、インストール)と図 |
+| [`docs/`](docs/) | 説明(モジュール、データの形式、注意すること、インストール)と図 |

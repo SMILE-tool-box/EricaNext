@@ -117,4 +117,4 @@ cfg = ec.write_config("smile3_reconstruct",
 ## 第 2 段階の入力
 
 第 2 段階の設定では、`TPC_ReadData.root_file`・`PSA_ReadData.root_file` に第 1 段階の raw ROOT を指定します(ふつうは `run_chain.py --root-input` で渡すので、設定ファイルでは空のまま)。
-raw ROOT の中身は [`docs/modules.md`](../docs/modules.md#raw-root-の中身第-1-段階の出力) にあります。
+raw ROOT の中身は [`docs/data_format.md`](../docs/data_format.md#raw-root-の中身第-1-段階の出力) にあります。

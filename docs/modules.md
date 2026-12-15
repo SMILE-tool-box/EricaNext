@@ -83,39 +83,6 @@ for f in config_flow stage1_flow stage2_flow; do dot -Tpng -Gdpi=150 docs/figure
 - **false(2026-12-01 までの振る舞い)**: どれも 3 次元の点(同じクロックのアノード × カソードの組)で決める。
   同じクロックのストリップの組み合わせでできる偽の点が混じるので、向きが水平に寄る([ETCC_TrackDirection](../tutorials/3_Reconstruction/ETCC_TrackDirection.ipynb))
 
-## raw ROOT の中身(第 1 段階の出力)
+## ファイルの形式
 
-`RawTreeWriter` は、TPC の全ヒットと全チャンネルの波形、PSA の全ボードの波形と温度を、選別せずに保存します。閾値や選別は第 2 段階以降でかけます。
-TPC と PSA は同じラン・同じイベント順で 1 つのファイルに書き、第 2 段階でイベント ID と連番が合うかを確かめます。
-
-| ツリー | 中身 |
-| --- | --- |
-| `TPC_RawTreeWriter/raw` | 1 イベント 1 行。`hit_a/c_strip`, `hit_a/c_clock`(ヒット)、`fadc_ch`, `fadc_wave`(波形)、`anode_time`, `cathode_time`(時刻) |
-| `TPC_RawTreeWriter/run_info` | ボードの ID と書いたときの設定(時刻の配列とボードの ID の対応) |
-| `PSA_RawTreeWriter/raw` | 1 イベント 1 行。`board`(そのイベントのフレームがあるボードの ID、ヒットの無いフレームも含む)、`board_epoch`、`clk` [1 MHz]、`time` [s]、`hit_mask`(ビット ch)、`temp_raw`(ボードごとに 6 値、生の ADC)、`adc`(ボード → ch(6)→ サンプル(50)→ 信号(HG0–3、LG0–3)の順に並べた 2400 値、0–16383) |
-| `PSA_RawTreeWriter/run_info` | `board_ids`、`schema_version`(2 = ch が ADC 番号。1 は 2026-11-19 までに作ったもの)、`n_sample = 50`、`n_sig = 8` |
-
-第 2 段階では `TPC_ReadData.root_file`・`PSA_ReadData.root_file` に raw ROOT を指定します(`run_chain.py --root-input` が両方に入れる)。
-このときは `data_dir`・`extra_data_dirs` を使いません。`reverse_TPC`・`event_id` は第 1 段階だけのパラメータで、第 2 段階では保存したストリップと ID を使います。
-
-生データから直接流したときと raw ROOT を経由したときで結果が同じかは、`scripts/check/check_raw_replay.py --data-dir <ラン> --extra-data-dir <もう片方の storage のラン>` で確かめられます。
-
-## PSA の raw ファイルの読み方とチャンネル番号
-
-`PSA_ReadData`(`source/modules/PSA_ReadData/PSA_Board.cxx`)は、HA のボードごとの `ha<NN>_<番号>.dat` を次のように読みます。
-形式は PSA の Python の解析(リポジトリ haru2510/QL の `PSA_analysis/src_onoda/` の `psa_decode.py`)と同じです。
-
-| 場所 | 中身 |
-| --- | --- |
-| ヘッダー・フッター | `EB 90 19 64` から `75 50 49 43` までが 1 フレーム(1 トリガー) |
-| `0x04` | トリガーカウンタ(`trig`) |
-| `0x08` | クロック(1 MHz。`time` = (clock − 先頭の clock) / 10⁶ s) |
-| `0x0D`〜`0x0E` の 16 ビットのビット 6〜11 | DataCount: どのチャンネルのデータがあるか。**ビット (5 − ch) が ch の印** |
-| `0x14`〜`0x1F` | 温度センサー 6 個(TL, TR, ML, MR, BL, BR)の ADC 値 |
-| `0x24` から 16 バイトずつ | 波形のブロック。先頭の 6 ビットが **ADC 番号**(1, 2, 4, 8, 16, 32 のどれか 1 ビット)、次がサンプル番号(1〜50)、続いて HG 4 つと LG 4 つ(14 ビットずつ、16383 で飽和) |
-
-**チャンネル番号(ch)は ADC 番号から決めます: ADC 番号 1, 2, 4, 8, 16, 32 → ch 0, 1, 2, 3, 4, 5。**
-これは HA の配置図(`calib/detector_coordinates/` の説明、`scripts/calib/make_psa_geometry.py` の `HA_LAYOUT`)の ch 0〜5 と同じ番号です。
-DataCount のビットは逆順(ビット 5 が ch0、ビット 0 が ch5)なので、ch の印はビット (5 − ch) から取ります。
-
-`psa_decode.py` の出力や、2026-11-19 までに作ったファイルとは ch の番号が違います。読み替え方は [notes.md の「PSA の ch の番号」](notes.md#psa-の-ch-の番号)にあります。
+生データのファイル(TPC の `tpc_enc_*.raw`、PSA の `ha<NN>_*.dat`)の読み方と PSA の ch の番号、raw ROOT(第 1 段階の出力)の中身は [data_format.md](data_format.md) にあります。
