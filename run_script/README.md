@@ -8,7 +8,7 @@
 | [`psa_position_nm.py`](psa_position_nm.py) | PSA の Python の解析(リポジトリ haru2510/QL)の `peak_search.py` が書いた `position_haNN.csv` に、ピクセル番号 `n, m` を足して `calib/psa/` に書く(numpy の入った Python で実行)。今は `scripts/calib/make_psa_position.py` が `n, m` まで書くので、ふつうは使わない |
 | [`anl_run.py`](anl_run.py) | `run_chain.py` が使う、失敗を終了コードにするための関数(直接は実行しない) |
 
-基本の使い方(2 段階の流れ、設定の名前、パラメータの変え方)は [リポジトリの README](../README.md#使い方) にあります。このページは `run_chain.py` の引数の一覧です。
+基本の使い方(2 段階の流れ、設定の名前、パラメータの変え方)は [リポジトリの README](../README.md#使い方) にあります。このページは、`run_chain.py` の引数の一覧と、ほかのスクリプトの使い方です。
 
 ---
 

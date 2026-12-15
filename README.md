@@ -1,6 +1,7 @@
 # EricaNext
 
-SMILE-3(ETCC: ガス TPC + シンチレータ)の検出器の生データから、イベント再構成までを処理するソフトウェアです。
+SMILE-3 の ETCC(電子飛跡検出型コンプトンカメラ)の生データから、イベント再構成までを処理するソフトウェアです。
+ETCC は、反跳電子の飛跡を測るガス TPC と、それを囲むシンチレータ(HA)でできています。HA の読み出し(MPPC の波形)を PSA と呼び、モジュールやファイルの名前にも使っています。
 [ANLNext](https://github.com/odakahirokazu/ANLNext) のモジュールを設定ファイル(JSON)の順につなぎ、`run_script/run_chain.py` で流します。
 
 - 検出器の構成と座標系: [tutorials/0_Introduction](tutorials/0_Introduction/Introduction.ipynb)
@@ -42,7 +43,7 @@ python3 run_script/run_chain.py smile3_etcc_raw \
     -o <raw ROOT>
 ```
 
-DAQ は 1 つのランのファイルを 2 つの storage(`calltt`、`killua`)に分けて書きます。片方のランのディレクトリを `--data-dir`、もう片方を `--extra-data-dir` に渡します(どちらに何があるかは [docs/data_format.md](docs/data_format.md#生データのファイル)、ランの渡し方の決まりは [run_script/README.md](run_script/README.md#ランの指定))。
+DAQ は 1 つのランのファイルを 2 つの storage(データを書く 2 台の計算機 `calltt`、`killua`)に分けて書きます。片方のランのディレクトリを `--data-dir`、もう片方を `--extra-data-dir` に渡します(どちらに何があるかは [docs/data_format.md](docs/data_format.md#生データのファイル)、ランの渡し方の決まりは [run_script/README.md](run_script/README.md#ランの指定))。
 
 ![第1段階のモジュールのつながり](docs/figures/stage1_flow.png)
 
@@ -93,6 +94,7 @@ Python やノートブックからは、`config/ericanext_config.py` の `write_
 | 較正・解析・確認のスクリプトの一覧と使い方 | [scripts/README.md](scripts/README.md) |
 | 較正ファイル | [calib/psa/README.md](calib/psa/README.md)、[calib/tpc/README.md](calib/tpc/README.md) |
 | 検出器の座標系、CAD と `geometry.csv` の作り方 | [calib/detector_coordinates/README.md](calib/detector_coordinates/README.md) |
+| SMILE-2+ のデータを解析する | [config/smile2p/README.md](config/smile2p/README.md) |
 | インストールの詳しい手順 | [docs/install.md](docs/install.md) |
 
 ## リポジトリの構成

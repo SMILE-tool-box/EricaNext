@@ -8,9 +8,13 @@ TPC の較正ファイルの置き場です。
 | --- | --- | --- | --- |
 | `gain_map.dat`(`gain_map.json` に作り方・fit の結果・誤差) | 1 行に `アノード ch  カソード ch  Ka [keV/(ADU × sample)]  Kb [keV]`。ch は FADC のチャンネル(= ストリップ / 32、0〜47)。較正できなかった組は Ka = Kb = 0 | `TPC_Calibration`(`ParameterFile`、`NoCalData: false`) | 20261113 run13〜17(TPC_GainMap.ipynb) |
 | `tpc_energy_correction.dat`(`tpc_energy_correction.json` に係数の共分散・fit の結果) | ゲインマップ適用後のイベント全体のエネルギーの二次補正 | `TPC_Calibration`(`energy_correction_file`) | 20261113 run13〜17(TPC_EnergyCalibration.ipynb) |
-| `drift_velocity.dat` | `clock_offset <クロック>` と `velocity <mm/クロック>` の 2 行(`#` はコメント)。z = velocity × (クロック − clock_offset) + `z_gem_mm` | `TPC_TOT_Skewness`(`drift_velocity_file`) | 20261115 run03(ETCC)。2026-11-20 に z_gem = 5 mm で作り直した(端のクロックは同じで velocity だけ変わる。TPC_DriftVelocity.ipynb の `tracks.root` のクロック分布から)。天板側の端がなだらか(幅 36.7 クロック)で確認には通らず、`--force` で書いたもの |
+| `drift_velocity.dat` | `clock_offset <クロック>` と `velocity <mm/クロック>` の 2 行(`#` はコメント)。z = velocity × (クロック − clock_offset) + `z_gem_mm` | `TPC_TOT_Skewness`(`drift_velocity_file`) | 20261115 run03(ETCC。下の注意) |
 
 `qa/` は作ったときの確認の図のコピー(git には入れない)。
+
+`drift_velocity.dat` の注意:
+- クロックの分布の天板側の端がなだらか(端の幅 36.7 クロック)で、スクリプトの確認には通っていません。`--force` で書いたものです。仮の値と考えてください。
+- 2026-11-20 に、GEM の位置を 10 mm から 5 mm(今の構成)に直して作り直しました。端のクロック(`clock_offset` など)は同じで、`velocity` だけが変わります。
 
 ## ドリフト速度の決め方
 

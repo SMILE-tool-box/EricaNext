@@ -5,9 +5,9 @@
 
 ## 生データのファイル
 
-1 つのランのファイルは、2 つの storage(`calltt` = storage_g0、`killua` = storage_g1)のランのディレクトリに分かれて書かれます。
+1 つのランのファイルは、2 つの storage(DAQ がデータを書く 2 台の計算機。`calltt` = storage_g0、`killua` = storage_g1)のランのディレクトリに分かれて書かれます。
 
-| storage | TPC | PSA(HA) |
+| storage | TPC | PSA(HA のボード) |
 | --- | --- | --- |
 | `calltt`(storage_g0) | アノード `tpc_enc_a*` | ha06〜ha16 |
 | `killua`(storage_g1) | カソード `tpc_enc_c*` | ha00〜ha05 |
@@ -28,14 +28,16 @@
 | 順 | 大きさ | 中身 |
 | --- | --- | --- |
 | 1 | 4 B | ヘッダ `eb 90 19 64` |
-| 2 | 4 B × 3 | `N_trg`(トリガーカウンタ、全ボード共通)、`N_time`(時刻、1 カウント約 100 µs)、`N_gso` |
+| 2 | 4 B × 3 | `N_trg`(トリガーカウンタ、全ボード共通)、`N_time`(時刻、1 カウント約 100 µs)、`N_gso`(`event_id: false` のときにイベント ID として使う値。下位 29 bit) |
 | 3 | 4096 B | FADC 512 サンプル × 4 ch(1 サンプル 8 B、ch ごとに 10 bit)。1 ch は 32 本のストリップの信号の和 |
-| 4 | 4 B | 1 語 |
-| 5 | 20 B × 記録の数 | クロック + ストリップ 32 bit × 4。ストリップ = 32 × ch + bit(`reverse_TPC: false`) |
+| 4 | 4 B | 使わない 1 語(読み飛ばす) |
+| 5 | 20 B × 記録の数 | ヒットの記録。1 つの記録は 1 クロック分で、クロック(4 B)と、4 ch × 32 本のストリップが鳴ったかのビット(4 B × 4)。最大 1024 個 |
 | 6 | 4 B | フッタ `uPIC` |
 
 ヒットの無いボードは、2 の直後にフッタが来る 20 B のフレームになります。
-`TPC_ReadData` は、全ボードのトリガーカウンタがそろったところを 1 イベントにし、ストリップに全体の通し番号を付けます。
+ボードの中のストリップの番号は 32 × ch + bit(0〜127)です。`reverse_TPC: true` にすると、FADC とヒットの ch、ヒットのビットを別の順に並べ替えて読みます(SMILE-3 は false)。
+
+`TPC_ReadData` は、全ボードのトリガーカウンタがそろったところを 1 イベントにし、ストリップに全体の通し番号を付けます。1 ボードが 128 本で、アノードとカソードで別々に数えます。
 
 $$\mathrm{strip} = 128 \times \mathrm{board} + 32 \times \mathrm{ch} + \mathrm{bit}\qquad(0 \sim 1535),\qquad \mathrm{μPIC} = \mathrm{strip} / 384$$
 

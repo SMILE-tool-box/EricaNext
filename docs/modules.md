@@ -47,7 +47,7 @@ for f in config_flow stage1_flow stage2_flow; do dot -Tpng -Gdpi=150 docs/figure
 | `SaveFile` | 出力の ROOT ファイルを開く(`run_chain.py` が先頭に必ずつなぐ) | |
 | `TPC_ReadData` | 第 1 段階では TPC の生データを読み、ボード同士をトリガーカウンタでそろえる。第 2 段階では raw ROOT から読み戻す | (波形・ヒットは `RawTreeWriter` が保存する) |
 | `PSA_ReadData` | PSA の生データ `ha<NN>_<番号>.dat` を全ボード読み、トリガーカウンタでそろえる(`TPC_ReadData` があればそれに合わせる)。第 2 段階では raw ROOT から読み戻す | `PSA_ReadData/HitPattern` |
-| `RawTreeWriter` | チェーンにある TPC・PSA の生情報(全ヒット・全波形・時刻)を保存する | `TPC_RawTreeWriter/raw`, `run_info`、`PSA_RawTreeWriter/raw`, `run_info` |
+| `RawTreeWriter` | チェーンにある TPC・PSA の生データ(全ヒット・全波形・時刻)を raw ROOT に保存する | `TPC_RawTreeWriter/raw`, `run_info`、`PSA_RawTreeWriter/raw`, `run_info` |
 | `TPC_CalcFADC` | FADC の波形からベースラインを引いて電荷を積分し、`TPC_Calibration` に渡す | なし |
 | `TPC_Calibration` | アノード × カソードの同時計数と電荷、ゲインマップから反跳電子のエネルギー `Ke` | `TPC_Calibration/`: `Spectrum` など |
 | `TPC_TOT_Skewness` | 飛跡から散乱点 `Pe`、電子の向き `Ve`、飛程 `Len` | `TOT_Skewness/tot_skewness`(TTree) |
@@ -56,7 +56,7 @@ for f in config_flow stage1_flow stage2_flow; do dot -Tpng -Gdpi=150 docs/figure
 | `PSA_CenterGravity` | 4 隅の信号の重心 `x_hg`, `y_hg`(`x_lg`, `y_lg`) | `PSA_CenterGravity/Map_haNN_chC` |
 | `PSA_Calibration` | 位置の補正(64 点の薄板スプライン)、ピクセル (n, m)、エネルギー | `PSA_Calibration/Corrected_haNN_chC`, `PixelHG_haNN`, `Energy_haNN` |
 | `PSA_TreeWriter` | PSA のヒットを 1 ヒット 1 行で書く | `PSA_TreeWriter/psa`(TTree) |
-| `PSA_Event` | ピクセルとジオメトリから吸収点 `Pg` [mm]。使えるヒットの数に応じて、イベントに印 `PSA_SingleHit` / `PSA_MultiHit` / `PSA_NoHits` を付ける(ANLNext の evs。後ろのモジュールがこれを見る) | `PSA_Event/NHits`, `SingleHitEnergy` |
+| `PSA_Event` | ピクセルとジオメトリから吸収点 `Pg` [mm]。使えるヒットの数に応じて、イベントに印 `PSA_SingleHit` / `PSA_MultiHit` / `PSA_NoHits` を付ける(evs: ANLNext のイベントごとの印。後ろのモジュールがこれを見る) | `PSA_Event/NHits`, `SingleHitEnergy` |
 | `Reconstruct` | TPC と PSA を合わせたイベント再構成。エネルギーから散乱角と α(散乱ガンマ線と反跳電子のなす角)を出す。飛跡があれば、向きから求めた α と入射ガンマ線の方向も出す(2 つの α の差は事象を選ぶのに使う)。`source_position`(線源の位置)を書けば ARM(散乱角のずれ)と SPD(散乱面のずれ)も | `Reconstruct/single_hit`(TTree、`evt_id` = トリガーカウンタ) |
 
 各パラメータの説明は、設定ファイルの中の `_doc`(単位は `_units`)にあります。
@@ -77,7 +77,7 @@ for f in config_flow stage1_flow stage2_flow; do dot -Tpng -Gdpi=150 docs/figure
 散乱点 `Pe` と電子の向き `Ve` を、飛跡のどのヒットから決めるかを選びます。
 
 - **true(既定。SMILE-2+ までの解析ソフト SMILE_tool_box と同じ)**
-  - `Pe` を飛跡のどちらの端にするか(スキューネス): 生のヒット(ストリップ・クロックごと)の分布で決める。ToT の長いストリップほど重く数える
+  - `Pe` を飛跡のどちらの端にするか(スキューネス): 生のヒット(ストリップ・クロックごと)の分布で決める。ToT(Time over Threshold: 1 本のストリップが続けて鳴ったクロックの数)の長いストリップほど重く数える
   - 向きの直線 fit: アノードとカソードの面ごとのヒット(x–z、y–z)でする
   - 向きの符号: 生のアノードのヒットの z で決める
 - **false(2026-12-01 までの振る舞い)**: どれも 3 次元の点(同じクロックのアノード × カソードの組)で決める。

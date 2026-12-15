@@ -6,7 +6,7 @@
 
 | ソフト | 版 | |
 | --- | --- | --- |
-| [ANLNext](https://github.com/odakahirokazu/ANLNext) | c22eb3e で確認 | インストール先を `ANLNEXT_INSTALL` に指定 |
+| [ANLNext](https://github.com/odakahirokazu/ANLNext) | ANLNext のコミット c22eb3e で確認 | インストール先を `ANLNEXT_INSTALL` に指定 |
 | [ROOT](https://root.cern/) | 6.36 で確認 | |
 | [Boost](https://www.boost.org/) | 1.80.0 以降 | |
 | CMake | 3.8 以降 | |

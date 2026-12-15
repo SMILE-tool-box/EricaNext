@@ -6,7 +6,7 @@
     "{data_top} is replaced by <data>/calibration_data, <data> = $SMILE2P_DATA, else the NAS directory (config/ericanext_config.py DATA_DIR).",
     "The data are <data_top>/sm2+_cal_rawdata/20190701_Per02 and <data_top>/param/20190528 (layout of the NAS).",
     "Otherwise edit these paths (absolute paths are fine): ReadData_2p.data_dir, TPC_Calibration_2p.ParameterFile,",
-    "HA_Calc_2p.parameter_dir, HA_Calc_2p.Modified_Parameter_Data_Dir, TOT_Skewness_2p.drift_velocity_file. See README.md."
+    "HA_Calc_2p.parameter_dir, HA_Calc_2p.Modified_Parameter_Data_Dir, TOT_Skewness_2p.drift_velocity_file. See config/smile2p/README.md."
   ],
   "period": "Per02",
   "reference": {

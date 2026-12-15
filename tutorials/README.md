@@ -1,6 +1,6 @@
 # チュートリアル
 
-モジュールの解説(`1_DataIO/modules/`)の番号は、第 2 段階の設定 `smile3_reconstruct` のチェーンの順です(12 は第 1 段階の raw の保存)。
+モジュールの解説(`1_DataIO/modules/`)の番号は、ほぼ第 2 段階の設定 `smile3_reconstruct` のチェーンの順です。ただし、チェーンでは 10_PSA_Event が 9_TPC_TOT_Skewness の前に入ります。12 は第 1 段階の raw の保存です。
 
 | フォルダ | 中身 |
 | --- | --- |

@@ -72,7 +72,7 @@
       "_doc": {
         "data_dir": "同じrunの入力rawフォルダ。空にしておき、run_chain.py の --data-dir で指定する",
         "extra_data_dirs": "同じrunの追加rawフォルダ(run_chain.py の --extra-data-dir でも足せる)",
-        "TPC_Only": "true: TPCの生データを読む",
+        "TPC_Only": "true: TPC のエンコーダーのファイルだけを読む(SMILE-3 は true)。false にすると SMILE-2+ の HA のボードのファイルも読む",
         "event_id": "true: トリガーカウンタでボード間のイベントをそろえる"
       }
     }
