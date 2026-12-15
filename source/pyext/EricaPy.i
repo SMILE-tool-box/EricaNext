@@ -4,11 +4,11 @@
 
 // include headers of my modules
 #include "SaveFile.h"
-#include "ReadData.h"
-#include "CalcFADC.h"
+#include "TPC_ReadData.h"
+#include "TPC_CalcFADC.h"
 #include "TPC_Calibration.h"
-#include "TOT_Skewness.h"
-#include "ElectronDirectionPCA.h"
+#include "TPC_TOT_Skewness.h"
+#include "TPC_ElectronDirectionPCA.h"
 #include "Reconstruct.h"
 #include "RawTreeWriter.h"
 #include "PSA_ReadData.h"
@@ -35,11 +35,11 @@
 // interface to my modules
 
 class SaveFile         : public anlnext::BasicModule {};
-class ReadData         : public anlnext::BasicModule {};
-class CalcFADC         : public anlnext::BasicModule {};
+class TPC_ReadData         : public anlnext::BasicModule {};
+class TPC_CalcFADC         : public anlnext::BasicModule {};
 class TPC_Calibration  : public anlnext::BasicModule {};
-class TOT_Skewness     : public anlnext::BasicModule {};
-class ElectronDirectionPCA: public anlnext::BasicModule {};
+class TPC_TOT_Skewness     : public anlnext::BasicModule {};
+class TPC_ElectronDirectionPCA: public anlnext::BasicModule {};
 class Reconstruct      : public anlnext::BasicModule {};
 class RawTreeWriter: public anlnext::BasicModule {};
 class PSA_ReadData     : public anlnext::BasicModule {};

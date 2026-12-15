@@ -1,11 +1,11 @@
 """Compare recoil-electron direction algorithms of the ETCC reconstruction (smile3_reconstruct outputs).
 
 Three directions are compared per cut stage of compare_etcc_cuts.py (Lambert ETCC image, SPD, ARM):
-  reference  : single_hit of the reference reconstruction (default chain: ToT correction + TOT_Skewness line fits)
-  test_line  : tot_skewness Ve of the test reconstruction (TOT_Skewness line fits on the test point cloud);
+  reference  : single_hit of the reference reconstruction (default chain: ToT correction + TPC_TOT_Skewness line fits)
+  test_line  : tot_skewness Ve of the test reconstruction (TPC_TOT_Skewness line fits on the test point cloud);
                Vi and the alpha cut are recomputed from it as in Reconstruct
-  test_pca   : single_hit of the test reconstruction (run with Reconstruct.electron_direction=ElectronDirectionPCA)
-The test reconstruction is usually TOT_Skewness.tot_correction=false, coincidence_window_clock=0.
+  test_pca   : single_hit of the test reconstruction (run with Reconstruct.electron_direction=TPC_ElectronDirectionPCA)
+The test reconstruction is usually TPC_TOT_Skewness.tot_correction=false, coincidence_window_clock=0.
 Controls for test_pca (fiducial + dE/dx stage) show what part of the SPD / image gain comes from the polar angle of
 Ve alone: Ve vertical only, XY azimuth of Ve randomised, Ve rotated randomly about the scattered gamma.
 Pe of the two reconstructions is compared run by run (evt_id join inside each --reference/--test pair).

@@ -6,7 +6,7 @@
 Some raw ROOT files written to the NAS (CIFS) have pieces of 1-2 kB filled with zeros, ending at a 4 kB page
 boundary (e.g. HA_raw_20261115_run06.root, 2026-11-17): the pages were lost when the file was written. ROOT
 cannot read the baskets there ("basket: has fNevBuf=0 ... trying to repair", GetEntry returns -1), and
-ReadData / PSA_ReadData skip those rows with a warning (root_skip_unreadable). This script finds them before use.
+TPC_ReadData / PSA_ReadData skip those rows with a warning (root_skip_unreadable). This script finds them before use.
 
 - Reads every byte of the file once (on the NAS about 40 MB/s, so a 100 GB file takes ~45 min).
 - A hole is a run of at least --min-run zero bytes (compressed baskets practically never have such runs).

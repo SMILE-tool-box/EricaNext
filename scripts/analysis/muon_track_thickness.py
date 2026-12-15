@@ -4,8 +4,8 @@
     /usr/bin/python3 scripts/analysis/muon_track_thickness.py --corrected <recon_cloud.root> \\
         --uncorrected "<recon_cloud_notot0*.root>" --out <dir>
 
-- Both inputs: smile3_reconstruct of the same raw rows with TOT_Skewness.flag_save_cloud=true; the uncorrected one
-  with TOT_Skewness.tot_correction=false and coincidence_window_clock=0.0. Events are matched by evt_id.
+- Both inputs: smile3_reconstruct of the same raw rows with TPC_TOT_Skewness.flag_save_cloud=true; the uncorrected one
+  with TPC_TOT_Skewness.tot_correction=false and coincidence_window_clock=0.0. Events are matched by evt_id.
 - Muons are selected on the corrected points as plot_muon_tracks.find_straight_tracks (extent >= --min-extent mm,
   rms <= --max-rms mm), then: |a_z| <= --max-az (the z residual needs a non-vertical line) and at least
   --min-occupancy of the 5 mm bins along the line have points (drops two clusters joined by a line).

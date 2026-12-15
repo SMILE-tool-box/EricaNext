@@ -1,0 +1,35 @@
+// Stage 1 of the SMILE-3 analysis: raw data -> raw ROOT (config/stage1).
+// Regenerate the PNG:  dot -Tpng -Gdpi=150 docs/figures/stage1_flow.dot -o docs/figures/stage1_flow.png
+digraph stage1 {
+  graph [rankdir=TB, bgcolor="white", fontname="Noto Sans CJK JP", fontsize=13, nodesep=0.9, ranksep=0.55, pad=0.3,
+         label="第1段階: 生データ → raw ROOT（config/stage1）", labelloc=t, fontsize=17];
+  node  [fontname="Noto Sans CJK JP", fontsize=13, shape=box, style="rounded,filled", penwidth=1.4, margin="0.25,0.12"];
+  edge  [fontname="Noto Sans CJK JP", fontsize=11.5, penwidth=1.6, color="#444444", fontcolor="#333333", arrowsize=0.8];
+
+  tpc_raw [shape=cylinder, fillcolor="#eeeeee", color="#777777",
+           label=<<b>TPC の生データ</b><br/><font point-size="11">tpc_enc_a00〜a11_*.raw（アノード、calltt）<br/>tpc_enc_c00〜c11_*.raw（カソード、killua）</font>>];
+  psa_raw [shape=cylinder, fillcolor="#eeeeee", color="#777777",
+           label=<<b>PSA の生データ</b><br/><font point-size="11">ha00〜ha16_*.dat（MPPC の波形）<br/>ha06〜16: calltt、ha00〜05: killua</font>>];
+
+  subgraph cluster_read {
+    label="読み込み・同期"; fontsize=12; style="rounded,dashed"; color="#9db7d5"; fontcolor="#4a6a90";
+    rd  [fillcolor="#dbe9f8", color="#4a78b0",
+         label=<<b>TPC_ReadData</b><br/><font point-size="11">TPC を読み、ボード同士を<br/>トリガーカウンタでそろえる</font>>];
+    prd [fillcolor="#dbe9f8", color="#4a78b0",
+         label=<<b>PSA_ReadData</b><br/><font point-size="11">PSA を読み、TPC_ReadData の<br/>トリガーカウンタに合わせる</font>>];
+    { rank=same; rd; prd; }
+  }
+
+  wr [fillcolor="#fde7cf", color="#c0782c",
+      label=<<b>RawTreeWriter</b><br/><font point-size="11">全ヒット・全波形を保存<br/>（TPC だけ・PSA だけ・両方）</font>>];
+
+  root [shape=cylinder, fillcolor="#dcefd9", color="#4f9a4a",
+        label=<<b>raw ROOT</b>（1 ラン 1 ファイル）<br/><font point-size="11">TPC_RawTreeWriter/raw, run_info<br/>PSA_RawTreeWriter/raw, run_info</font>>];
+
+  tpc_raw -> rd;
+  psa_raw -> prd;
+  rd -> prd [style=dashed, color="#4a78b0", fontcolor="#4a78b0", label="  トリガーカウンタ\n  （sync_tpc）", constraint=false];
+  rd  -> wr [label="  ヒット（ストリップ, クロック）\n  FADC 波形"];
+  prd -> wr [label="  MPPC の波形・温度・時刻"];
+  wr -> root;
+}

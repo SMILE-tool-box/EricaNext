@@ -1,10 +1,10 @@
 set(SUB_DIRS
   SaveFile
-  ReadData
-  CalcFADC
+  TPC_ReadData
+  TPC_CalcFADC
   TPC_Calibration
-  TOT_Skewness
-  ElectronDirectionPCA
+  TPC_TOT_Skewness
+  TPC_ElectronDirectionPCA
   Reconstruct
   RawTreeWriter
   PSA_ReadData

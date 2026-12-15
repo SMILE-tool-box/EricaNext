@@ -8,11 +8,11 @@
 #include <TTree.h>
 
 #include "SaveFile.h"
-#include "ReadData.h"
+#include "TPC_ReadData.h"
 #include "PSA_Event.h"
 #include "TPC_Calibration.h"
-#include "TOT_Skewness.h"
-#include "ElectronDirectionPCA.h"
+#include "TPC_TOT_Skewness.h"
+#include "TPC_ElectronDirectionPCA.h"
 
 using namespace anlnext;
 
@@ -30,7 +30,7 @@ class Reconstruct : public BasicModule {
 
  private:
   TTree        *tree;
-  unsigned      evt_id;   // trigger counter of the event (ReadData)
+  unsigned      evt_id;   // trigger counter of the event (TPC_ReadData)
   double        Eg, Pg[3];
   double        Ke, E0;
   double        phi_kin;
@@ -38,8 +38,8 @@ class Reconstruct : public BasicModule {
   double        alpha_kin, alpha_lim;
   double        mc2;
 
-  // with the electron track (TOT_Skewness): SMILE_tool_box Reconstruct (TRA)
-  int           has_track;          // 1: Pe and Ve of TOT_Skewness are valid this event
+  // with the electron track (TPC_TOT_Skewness): SMILE_tool_box Reconstruct (TRA)
+  int           has_track;          // 1: Pe and Ve of TPC_TOT_Skewness are valid this event
   double        Pe[3];              // scattering point (start of the track) [mm]
   double        Ve[3];              // direction of the recoil electron (unit vector)
   double        Vg[3];              // direction of the scattered gamma, Pg - Pe (unit vector)
@@ -49,15 +49,15 @@ class Reconstruct : public BasicModule {
   double        cos_arm, arm, spd;  // with source_position: ARM [deg] and SPD [deg]
 
   std::vector<double> SourcePosition;  // [mm] in the detector frame; empty: no ARM / SPD
-  std::string   ElectronDirection = "TOT_Skewness";  // module giving Ve: TOT_Skewness or ElectronDirectionPCA
+  std::string   ElectronDirection = "TPC_TOT_Skewness";  // module giving Ve: TPC_TOT_Skewness or TPC_ElectronDirectionPCA
 
   void Track();
 
-  const ReadData*         RawData = nullptr;
+  const TPC_ReadData*         RawData = nullptr;
   const PSA_Event*        PSA_data = nullptr;   // SMILE-3 scintillator (SMILE-2+: Reconstruct_2p with HA_Calc_2p)
   const TPC_Calibration*  TPC_FADC = nullptr;
-  const TOT_Skewness*     TRA = nullptr;        // optional: without it only the kinematic angles
-  const ElectronDirectionPCA* PCA = nullptr;    // electron_direction = ElectronDirectionPCA: Ve from it (Pe from TOT_Skewness)
+  const TPC_TOT_Skewness*     TRA = nullptr;        // optional: without it only the kinematic angles
+  const TPC_ElectronDirectionPCA* PCA = nullptr;    // electron_direction = TPC_ElectronDirectionPCA: Ve from it (Pe from TPC_TOT_Skewness)
 };
 
 #endif

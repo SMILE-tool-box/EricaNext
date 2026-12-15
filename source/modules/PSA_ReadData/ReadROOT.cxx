@@ -1,5 +1,5 @@
 #include "PSA_ReadData.h"
-#include "ReadData.h"
+#include "TPC_ReadData.h"
 #include <algorithm>
 #include <iostream>
 #include <set>
@@ -35,7 +35,7 @@ ANLStatus PSA_ReadData::InitializeROOT(){
 }
 ANLStatus PSA_ReadData::ReadROOT(){
  try {
-  // TPC rows skipped by ReadData (unreadable) did not reach this module: follow its row in the same raw ROOT
+  // TPC rows skipped by TPC_ReadData (unreadable) did not reach this module: follow its row in the same raw ROOT
   if(sync_ && tpc_->Get_RootRow()>=0) root_entry_=tpc_->Get_RootRow();
   if(root_entry_>=root_tree_->GetEntries()){
     if(sync_)throw std::runtime_error("PSA raw ended before TPC");

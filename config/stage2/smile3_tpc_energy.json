@@ -3,12 +3,12 @@
     "第2段階: ゲインマップを適用したTPC全体のエネルギースペクトル。飛跡の再構成や1-hit選別は行わない。未較正の組はKa=Kb=0として寄与0。"
   ],
   "chain": [
-    "ReadData",
-    "CalcFADC",
+    "TPC_ReadData",
+    "TPC_CalcFADC",
     "TPC_Calibration"
   ],
   "parameters": {
-    "ReadData": {
+    "TPC_ReadData": {
       "data_dir": "",
       "extra_data_dirs": [],
       "reverse_TPC": false,
@@ -24,7 +24,7 @@
       },
       "root_file": ""
     },
-    "CalcFADC": {
+    "TPC_CalcFADC": {
       "base_window": 30.0,
       "threshold": 20.0,
       "_doc": {

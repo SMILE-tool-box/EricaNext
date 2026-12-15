@@ -1,5 +1,5 @@
 #include "PSA_ReadData.h"
-#include "ReadData.h"
+#include "TPC_ReadData.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -96,10 +96,10 @@ ANLStatus PSA_ReadData::mod_initialize(){
   present_.assign(boards_.size(), false);
   consumed_.assign(boards_.size(), true);   // read the first frame at the first event
 
-  if(sync_tpc_ && exist_module("ReadData")){
-    get_module("ReadData", &tpc_);
+  if(sync_tpc_ && exist_module("TPC_ReadData")){
+    get_module("TPC_ReadData", &tpc_);
     sync_ = true;
-    std::cout << "PSA_ReadData: following the events of ReadData (its trigger counter)" << std::endl;
+    std::cout << "PSA_ReadData: following the events of TPC_ReadData (its trigger counter)" << std::endl;
   }
 
   if(exist_module("SaveFile") && save_hit_pattern_){
@@ -125,7 +125,7 @@ ANLStatus PSA_ReadData::mod_analyze(){
   }
 
   if(sync_){
-    // follow ReadData: skip frames of earlier triggers, keep frames of later ones
+    // follow TPC_ReadData: skip frames of earlier triggers, keep frames of later ones
     unsigned id = tpc_->Get_EventID_coincidence();
     for(int i=0; i<nb; i++){
       PSA_Board* b = boards_[i];

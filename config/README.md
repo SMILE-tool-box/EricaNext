@@ -7,8 +7,8 @@
 
 | ファイル | チェーン |
 | --- | --- |
-| [`smile3_etcc_raw.json`](stage1/smile3_etcc_raw.json) | `ReadData → PSA_ReadData → RawTreeWriter` |
-| [`smile3_tpc_raw.json`](stage1/smile3_tpc_raw.json) | `ReadData → RawTreeWriter` |
+| [`smile3_etcc_raw.json`](stage1/smile3_etcc_raw.json) | `TPC_ReadData → PSA_ReadData → RawTreeWriter` |
+| [`smile3_tpc_raw.json`](stage1/smile3_tpc_raw.json) | `TPC_ReadData → RawTreeWriter` |
 | [`smile3_psa_raw.json`](stage1/smile3_psa_raw.json) | `PSA_ReadData → RawTreeWriter` |
 
 ## 第2段階：ROOTから解析（stage2/）
@@ -17,9 +17,9 @@
 
 | ファイル | チェーン |
 | --- | --- |
-| [`smile3_reconstruct.json`](stage2/smile3_reconstruct.json) | `ReadData → PSA_ReadData → PSA_CalcFADC → PSA_CenterGravity → PSA_Calibration → PSA_TreeWriter → CalcFADC → TPC_Calibration → PSA_Event → TOT_Skewness → Reconstruct` |
-| [`smile3_tpc_energy.json`](stage2/smile3_tpc_energy.json) | `ReadData → CalcFADC → TPC_Calibration`（全イベントのエネルギースペクトル。ゲインマップを指定） |
-| [`smile3_tpc_only.json`](stage2/smile3_tpc_only.json) | `ReadData → CalcFADC → TPC_Calibration → TOT_Skewness` |
+| [`smile3_reconstruct.json`](stage2/smile3_reconstruct.json) | `TPC_ReadData → PSA_ReadData → PSA_CalcFADC → PSA_CenterGravity → PSA_Calibration → PSA_TreeWriter → TPC_CalcFADC → TPC_Calibration → PSA_Event → TPC_TOT_Skewness → Reconstruct` |
+| [`smile3_tpc_energy.json`](stage2/smile3_tpc_energy.json) | `TPC_ReadData → TPC_CalcFADC → TPC_Calibration`（全イベントのエネルギースペクトル。ゲインマップを指定） |
+| [`smile3_tpc_only.json`](stage2/smile3_tpc_only.json) | `TPC_ReadData → TPC_CalcFADC → TPC_Calibration → TPC_TOT_Skewness` |
 | [`smile3_psa.json`](stage2/smile3_psa.json) | `PSA_ReadData → PSA_CalcFADC → PSA_CenterGravity → PSA_Calibration → PSA_TreeWriter` |
 
 スクリプトには、名前(拡張子なし)かファイルのパスを渡します。
@@ -58,11 +58,11 @@
     "第1段階: TPC生データを全情報保存する設定例"
   ],
   "chain": [
-    "ReadData",
+    "TPC_ReadData",
     "RawTreeWriter"
   ],
   "parameters": {
-    "ReadData": {
+    "TPC_ReadData": {
       "data_dir": "",
       "extra_data_dirs": [],
       "TPC_Only": true,
@@ -97,7 +97,7 @@
 | PSA | `smile3_psa_raw` | `smile3_psa --root-input <ROOT>` |
 | ETCC | `smile3_etcc_raw` | `smile3_reconstruct --root-input <ROOT>` |
 
-`ReadData.root_file` と `PSA_ReadData.root_file` は入力ROOTのパスです。
+`TPC_ReadData.root_file` と `PSA_ReadData.root_file` は入力ROOTのパスです。
 空文字なら従来の生データ読み込み、指定時は `data_dir`・`extra_data_dirs` を使いません。
 `--root-input` はチェーン内の両readerに同じファイルを指定します。1ファイル/runです。
 生データ入力の `--data-dir`・`--extra-data-dir`・`--raw` と同時には指定しません。

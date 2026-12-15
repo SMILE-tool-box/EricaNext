@@ -1,13 +1,13 @@
 {
   "_comment": [
-    "第1段階: ReadData・PSA_ReadDataのうちチェーンにある検出器の生情報を、共通RawTreeWriterでROOTへ保存する。"
+    "第1段階: TPC_ReadData・PSA_ReadDataのうちチェーンにある検出器の生情報を、共通RawTreeWriterでROOTへ保存する。"
   ],
   "chain": [
-    "ReadData",
+    "TPC_ReadData",
     "RawTreeWriter"
   ],
   "parameters": {
-    "ReadData": {
+    "TPC_ReadData": {
       "data_dir": "",
       "extra_data_dirs": [],
       "reverse_TPC": false,

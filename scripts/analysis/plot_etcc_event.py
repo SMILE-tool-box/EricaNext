@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""Event display of ETCC events: the TPC track points, the TOT_Skewness result and the HA hit, one PNG per event
+"""Event display of ETCC events: the TPC track points, the TPC_TOT_Skewness result and the HA hit, one PNG per event
 (whole detector: 3D, X-Y, X-Z, Y-Z) and one zoomed on the track (<out>_evt<id>.png, <out>_evt<id>_zoom.png).
 
     python3 run_script/run_chain.py smile3_reconstruct --root-input <etcc raw.root> -o recon_cloud.root \
-        --first-entry 2000000 -n 20000 --set TOT_Skewness.flag_save_cloud=true
+        --first-entry 2000000 -n 20000 --set TPC_TOT_Skewness.flag_save_cloud=true
     /usr/bin/python3 scripts/analysis/plot_etcc_event.py recon_cloud.root calib/psa/geometry.csv <out prefix> [evt_id ...]
         [--min-len 15 --max-len 120 --top 6 --order points|length]
 
-- Input: a smile3_reconstruct output made with TOT_Skewness.flag_save_cloud=true (TOT_Skewness/tot_skewness with
+- Input: a smile3_reconstruct output made with TPC_TOT_Skewness.flag_save_cloud=true (TOT_Skewness/tot_skewness with
   cloud_x/y/z) and Reconstruct/single_hit. The rows of the two trees are matched by Pe (Reconstruct copies it;
   Ve is written there as a unit vector, so it is only checked to be parallel).
 - Without evt_id: up to --top single_hit events with a track, >= 40 points, Len in [--min-len, --max-len] mm,
-  Ke 30-400 keV and a fitted Ve_z (not the in-plane fallback of TOT_Skewness, Ve_z = 0), the ones with the most
+  Ke 30-400 keV and a fitted Ve_z (not the in-plane fallback of TPC_TOT_Skewness, Ve_z = 0), the ones with the most
   points (--order points) or the longest (--order length) first.
 - Drawn: track points (blue), Pe (orange star) and the line through it along Ve (orange), Pg (green square),
   Pe -> Pg (green dashed), the TPC drift volume (uPIC +-153.6 mm, Z 5-317 mm) and the HA blocks of geometry.csv.
-- The track is in the frame of TOT_Skewness (centre of the uPIC, Z along the drift) and the HA in the frame of
+- The track is in the frame of TPC_TOT_Skewness (centre of the uPIC, Z along the drift) and the HA in the frame of
   geometry.csv (X: E, Y: S, Z: down). That the two frames are the same is not yet checked (AGENTS.md).
 - Needs PyROOT, numpy, matplotlib: /usr/bin/python3.
 """
@@ -62,7 +62,7 @@ def block_corners(b):
     c = np.array([b["x0"], b["y0"], b["z0"]]); u = np.array([b["ux"], b["uy"], b["uz"]]); v = np.array([b["vx"], b["vy"], b["vz"]])
     h = 4 * b["pitch"]
     return np.array([c + su * h * u + sv * h * v for su, sv in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))])
-HX, ZG, ZT = 153.6, 5.0, 317.0      # uPIC half width (4 x 384 strips x 0.4 mm), GEM (TOT_Skewness.z_gem_mm) and top of the drift [mm]
+HX, ZG, ZT = 153.6, 5.0, 317.0      # uPIC half width (4 x 384 strips x 0.4 mm), GEM (TPC_TOT_Skewness.z_gem_mm) and top of the drift [mm]
 box = [np.array(p) for p in ([-HX, -HX], [HX, -HX], [HX, HX], [-HX, HX], [-HX, -HX])]
 proj = [("x", "y", 0, 1), ("x", "z", 0, 2), ("y", "z", 1, 2)]
 for r in sel:
@@ -93,13 +93,13 @@ for r in sel:
         # inset-like zoom is the 4th panel set below; here the whole detector
         ax.scatter([x, y, z][i], [x, y, z][j], s=3, c="#2a6fdb", label="track points", zorder=3)
         ax.plot([Pe[i] - 0.5 * L * Ve[i], Pe[i] + L * Ve[i]], [Pe[j] - 0.5 * L * Ve[j], Pe[j] + L * Ve[j]],
-                color="#e8590c", lw=2, label="TOT_Skewness: Pe, Ve")
+                color="#e8590c", lw=2, label="TPC_TOT_Skewness: Pe, Ve")
         ax.scatter(Pe[i], Pe[j], s=80, c="#e8590c", marker="*", zorder=5)
         ax.set(xlabel=f"{a.upper()} [mm]", ylabel=f"{bname.upper()} [mm]", aspect="equal")
         if j == 2: ax.invert_yaxis()
     axes[0].legend(fontsize=7, loc="upper left")
     fig.suptitle(f"evt {r['evt']}: Eg {r['Eg']:.0f} keV, Ke {r['Ke']:.1f} keV, {len(x)} points, Len {r['Len']:.1f} mm, "
-                 f"cos α geo {r['cag']:.2f} / kin {r['cak']:.2f}   (TPC frame of TOT_Skewness; HA from geometry.csv, X: E, Y: S, Z: down)")
+                 f"cos α geo {r['cag']:.2f} / kin {r['cak']:.2f}   (TPC frame of TPC_TOT_Skewness; HA from geometry.csv, X: E, Y: S, Z: down)")
     fig.tight_layout(); fig.savefig(f"{out}_evt{r['evt']}.png", dpi=80); plt.close(fig)
     # zoom on the track
     fig, axs = plt.subplots(1, 3, figsize=(16, 5.5))

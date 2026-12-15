@@ -16,19 +16,19 @@
 
 using namespace anlnext;
 
-class ReadData;
+class TPC_ReadData;
 
 // Reads the SMILE-3 scintillator (PSA) raw data, ha<NN>_<number>.dat of all HA
 // boards found in the run directory and extra_data_dirs (the other storage node;
 // with recursive, also the subdirectories, e.g. part0, part1, ... of a long run;
 // the files of a board may be spread over the directories and are merged by number),
 // and gives one event per trigger:
-//   - without ReadData in the chain (HA_cal etc.), the boards are merged by the
+//   - without TPC_ReadData in the chain (HA_cal etc.), the boards are merged by the
 //     trigger counter: an event is the smallest (epoch, trig) of the boards, and
 //     the boards with that trig are "present". This works when every board sends
 //     every trigger (HA_cal) and when only the boards with a hit send a frame.
-//   - with ReadData before this module and sync_tpc = true, the event of ReadData
-//     (its trigger counter, ReadData.event_id = true) is followed: boards whose
+//   - with TPC_ReadData before this module and sync_tpc = true, the event of TPC_ReadData
+//     (its trigger counter, TPC_ReadData.event_id = true) is followed: boards whose
 //     trig equals it are present, frames of later triggers are kept.
 // The PSA_* modules read the data through Board(i) for present boards.
 class PSA_ReadData : public BasicModule {
@@ -87,7 +87,7 @@ class PSA_ReadData : public BasicModule {
   std::vector<std::vector<std::string>> files_;   // per board id 0-99
   // board -> number -> (path, is .dat.tmp), from all directories
   std::map<int, std::map<int, std::pair<std::string, bool>>> found_;
-  const ReadData* tpc_ = nullptr;
+  const TPC_ReadData* tpc_ = nullptr;
   bool sync_ = false;
   unsigned trig_ = 0;
   int epoch_ = 0, n_present_ = 0;

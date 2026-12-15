@@ -66,12 +66,12 @@ def main():
     ap.add_argument('--original',default='/home/onoda/ericanext_out/20261116_notot0_pca',help='directory of the full window-0 reconstruction the audit came from (etcc_recon_20261116_run{03,06}/part*.root)')
     a=ap.parse_args();a.out.mkdir(parents=True,exist_ok=True)
     c0=json.loads(a.config0.read_text());c4=json.loads(a.config4.read_text())
-    assert c0['parameters']['TOT_Skewness']['coincidence_window_clock']==0.0
-    assert c4['parameters']['TOT_Skewness']['coincidence_window_clock']==4.0
-    c0['parameters']['TOT_Skewness']['coincidence_window_clock']=4.0
+    assert c0['parameters']['TPC_TOT_Skewness']['coincidence_window_clock']==0.0
+    assert c4['parameters']['TPC_TOT_Skewness']['coincidence_window_clock']==4.0
+    c0['parameters']['TPC_TOT_Skewness']['coincidence_window_clock']=4.0
     assert c0==c4, 'Only the coincidence window may differ'
-    assert not c4['parameters']['TOT_Skewness']['tot_correction']
-    assert c4['parameters']['Reconstruct']['electron_direction']=='ElectronDirectionPCA'
+    assert not c4['parameters']['TPC_TOT_Skewness']['tot_correction']
+    assert c4['parameters']['Reconstruct']['electron_direction']=='TPC_ElectronDirectionPCA'
     source=np.array([-380.,-1090.,-1412.]);jobs=[]
     with np.load(a.audit) as selected:
         assert len(selected['evt'])>0 and len(selected['evt'])==len(selected['run']), 'empty or inconsistent audit'

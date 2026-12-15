@@ -24,22 +24,28 @@ ANLStatus Reconstruct::mod_initialize(){
     std::cerr << "Reconstruct: needs SaveFile, TPC_Calibration and PSA_Event" << std::endl;
     return AS_QUIT;
   }
-  get_module("ReadData",         &RawData);
+  get_module("TPC_ReadData",         &RawData);
   get_module("PSA_Event",        &PSA_data);
   get_module("TPC_Calibration",  &TPC_FADC);
-  if(exist_module("TOT_Skewness"))
-    get_module("TOT_Skewness",   &TRA);
+  if(exist_module("TPC_TOT_Skewness"))
+    get_module("TPC_TOT_Skewness",   &TRA);
   else
-    std::cerr << "Reconstruct: no TOT_Skewness in the chain: only the kinematic angles (no track direction)" << std::endl;
-  if(ElectronDirection == "ElectronDirectionPCA"){
-    if(!TRA || !exist_module("ElectronDirectionPCA")){
-      std::cerr << "Reconstruct: electron_direction = ElectronDirectionPCA needs TOT_Skewness and ElectronDirectionPCA in the chain" << std::endl;
+    std::cerr << "Reconstruct: no TPC_TOT_Skewness in the chain: only the kinematic angles (no track direction)" << std::endl;
+  // names before 2026-12 (TOT_Skewness, ElectronDirectionPCA): read as the new module names
+  if(ElectronDirection == "TOT_Skewness" || ElectronDirection == "ElectronDirectionPCA"){
+    std::cerr << "Reconstruct: WARNING: electron_direction = " << ElectronDirection << " is an old module name; read as TPC_"
+              << ElectronDirection << std::endl;
+    ElectronDirection = "TPC_" + ElectronDirection;
+  }
+  if(ElectronDirection == "TPC_ElectronDirectionPCA"){
+    if(!TRA || !exist_module("TPC_ElectronDirectionPCA")){
+      std::cerr << "Reconstruct: electron_direction = TPC_ElectronDirectionPCA needs TPC_TOT_Skewness and TPC_ElectronDirectionPCA in the chain" << std::endl;
       return AS_QUIT;
     }
-    get_module("ElectronDirectionPCA", &PCA);
+    get_module("TPC_ElectronDirectionPCA", &PCA);
   }
-  else if(ElectronDirection != "TOT_Skewness"){
-    std::cerr << "Reconstruct: electron_direction must be TOT_Skewness or ElectronDirectionPCA, not " << ElectronDirection << std::endl;
+  else if(ElectronDirection != "TPC_TOT_Skewness"){
+    std::cerr << "Reconstruct: electron_direction must be TPC_TOT_Skewness or TPC_ElectronDirectionPCA, not " << ElectronDirection << std::endl;
     return AS_QUIT;
   }
   if(!SourcePosition.empty() && SourcePosition.size() != 3){
@@ -84,7 +90,7 @@ ANLStatus Reconstruct::mod_initialize(){
 }
 
 ANLStatus Reconstruct::mod_analyze(){
-  // the scintillator single hit, and a TPC energy (TPC_Calibration; CalcFADC does not skip events)
+  // the scintillator single hit, and a TPC energy (TPC_Calibration; TPC_CalcFADC does not skip events)
   const bool single = evs("PSA_SingleHit") && evs("TPC_Ee_Valid");
   if(single){
     evt_id = RawData ? RawData->Get_EventID_coincidence() : 0;
@@ -119,7 +125,7 @@ ANLStatus Reconstruct::mod_analyze(){
 
 void Reconstruct::Track(){
   // SMILE_tool_box Reconstruct (TRA, SingleHit) and SMLib Compton_common:
-  //   g = Pg - Pe, e = Ve (TOT_Skewness gives a direction of any length), cos_alpha_geo = g_unit . e_unit,
+  //   g = Pg - Pe, e = Ve (TPC_TOT_Skewness gives a direction of any length), cos_alpha_geo = g_unit . e_unit,
   //   incident direction = (Eg g_unit + p_e e_unit) / |...|, p_e = sqrt(Ke (Ke + 2 mc2)) (recon_vector),
   //   ARM = angle(Pe - source, g) - phi_kin, SPD = signed angle between the planes (source, g) and (incident, g).
   has_track = 0;

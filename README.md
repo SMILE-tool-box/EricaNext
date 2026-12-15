@@ -37,7 +37,7 @@ ETCC（TPC＋PSA）の解析は、次の二段階を基本にします。
 生データのデコードとイベント同期を一度行い、保存したROOTを積分・較正・飛跡解析・イベント再構成で繰り返し使います。
 
 ```text
-TPC・PSAの生データ → ReadData・PSA_ReadData → RawTreeWriter → raw ROOT
+TPC・PSAの生データ → TPC_ReadData・PSA_ReadData → RawTreeWriter → raw ROOT
 raw ROOT → 波形の積分・検出器の較正 → TPCの飛跡解析・PSAの吸収点計算 → ETCCイベント再構成
 ```
 
@@ -112,7 +112,7 @@ FADC波形積算などの診断は [Diagnostics](tutorials/2_Diagnostics/) を�
 | `<設定>` | 設定ファイル(必須) |
 | `-o` | 出力の ROOT ファイル(必須) |
 | `-n` | 処理するイベント数。省略すると全イベント |
-| `--data-dir` | ランのディレクトリ(設定ファイルの `ReadData.data_dir`、`PSA_ReadData.data_dir` を置き換える) |
+| `--data-dir` | ランのディレクトリ(設定ファイルの `TPC_ReadData.data_dir`、`PSA_ReadData.data_dir` を置き換える) |
 | `--extra-data-dir <フォルダ>` | 同じrunのファイルがある追加フォルダ。`calltt`・`killua`などに分かれているときに指定。何回でも指定可能 |
 | `--root-input <ROOT>` | 第1段階で作成したROOTを後段解析へ入力。`--data-dir`・`--extra-data-dir`とは併用しない |
 | `--set モジュール.パラメータ=値` | パラメータの上書き(何回でも)。小数は `10.0` のように書く |
@@ -121,15 +121,9 @@ FADC波形積算などの診断は [Diagnostics](tutorials/2_Diagnostics/) を�
 
 ### 設定ファイルからチェーンを組む
 
-```mermaid
-flowchart LR
-  CFG["config/stage1/・stage2/<br>&lt;名前&gt;.json<br>chain: モジュールの順番<br>parameters: パラメータ(_doc, _units)"]
-  EC["config/ericanext_config.py<br>{data_root} などを置き換え<br>_ で始まるキーを捨てる"]
-  RUN["run_script/run_chain.py<br>--data-dir, --set で上書き"]
-  CH["ANLNext の AnalysisChain<br>SaveFile → chain の順にモジュール"]
-  OUT[("出力の ROOT ファイル<br>(成功したときだけ)")]
-  CFG --> EC --> RUN --> CH --> OUT
-```
+![設定ファイルからチェーンを組む](docs/figures/config_flow.png)
+
+図の元は [`docs/figures/config_flow.dot`](docs/figures/config_flow.dot)(Graphviz)。
 
 モジュールの順番とパラメータはすべて設定ファイルに書き、スクリプトには書きません。
 新しい解析の組み方を作るときは、`config/` に設定ファイルを足します(書き方は [`config/README.md`](config/README.md))。
@@ -138,8 +132,8 @@ flowchart LR
 
 | 設定ファイル | つなぐモジュール |
 | --- | --- |
-| [`smile3_etcc_raw`](config/stage1/smile3_etcc_raw.json) | `ReadData → PSA_ReadData → RawTreeWriter`（TPC＋PSA） |
-| [`smile3_tpc_raw`](config/stage1/smile3_tpc_raw.json) | `ReadData → RawTreeWriter`（TPCのみ） |
+| [`smile3_etcc_raw`](config/stage1/smile3_etcc_raw.json) | `TPC_ReadData → PSA_ReadData → RawTreeWriter`（TPC＋PSA） |
+| [`smile3_tpc_raw`](config/stage1/smile3_tpc_raw.json) | `TPC_ReadData → RawTreeWriter`（TPCのみ） |
 | [`smile3_psa_raw`](config/stage1/smile3_psa_raw.json) | `PSA_ReadData → RawTreeWriter`（PSAのみ） |
 
 #### 第2段階：raw ROOT → 積分・較正・再構成（config/stage2）
@@ -148,85 +142,29 @@ flowchart LR
 
 | 設定ファイル | つなぐモジュール |
 | --- | --- |
-| [`smile3_reconstruct`](config/stage2/smile3_reconstruct.json) | `ReadData → PSA_ReadData → PSA_CalcFADC → PSA_CenterGravity → PSA_Calibration → PSA_TreeWriter → CalcFADC → TPC_Calibration → PSA_Event → TOT_Skewness → ElectronDirectionPCA → Reconstruct`（TPC＋PSA） |
-| [`smile3_tpc_only`](config/stage2/smile3_tpc_only.json) | `ReadData → CalcFADC → TPC_Calibration → TOT_Skewness`（TPCのみ） |
+| [`smile3_reconstruct`](config/stage2/smile3_reconstruct.json) | `TPC_ReadData → PSA_ReadData → PSA_CalcFADC → PSA_CenterGravity → PSA_Calibration → PSA_TreeWriter → TPC_CalcFADC → TPC_Calibration → PSA_Event → TPC_TOT_Skewness → TPC_ElectronDirectionPCA → Reconstruct`（TPC＋PSA） |
+| [`smile3_tpc_only`](config/stage2/smile3_tpc_only.json) | `TPC_ReadData → TPC_CalcFADC → TPC_Calibration → TPC_TOT_Skewness`（TPCのみ） |
 | [`smile3_psa`](config/stage2/smile3_psa.json) | `PSA_ReadData → PSA_CalcFADC → PSA_CenterGravity → PSA_Calibration → PSA_TreeWriter`（PSAのみ） |
 
 ### モジュールのつながり
 
 第1段階はデコードとイベント同期、ROOTへの保存を行います。
 
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart TD
-  RAW[("生データ<br>TPC: tpc_enc_a00〜a11, c00〜c11 *.raw<br>PSA: *.dat（MPPCの波形）")]
-  subgraph L0["読み込み・同期"]
-    RD["ReadData<br>TPC読み込み・ボード間同期"]
-    PRD["PSA_ReadData<br>PSA読み込み・TPCと同期"]
-  end
-  subgraph L1["保存"]
-    WR[RawTreeWriter]
-  end
-  ROOT[("raw ROOT<br>TPC・PSAの全生情報")]
-  RAW --> RD
-  RAW --> PRD
-  RD -- "トリガーカウンタ(sync_tpc)" --> PRD
-  RD -- "TPCのヒット・FADC波形" --> WR
-  PRD -- "MPPCの波形" --> WR
-  WR --> ROOT
-```
+![第1段階のモジュールのつながり](docs/figures/stage1_flow.png)
+
+図の元は [`docs/figures/stage1_flow.dot`](docs/figures/stage1_flow.dot)(Graphviz)。
 
 第2段階はraw ROOTを読み、TPC・PSAそれぞれの積分・較正の結果をイベント再構成へ渡します。
 
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart TD
-  ROOT[(raw ROOT)]
-  subgraph L0["層0 読み戻し"]
-    RD["ReadData<br>TPCを読み戻す"]
-    PRD["PSA_ReadData<br>PSAを読み戻す"]
-  end
-  subgraph L1["層1 検出器ごとの処理"]
-    CF[CalcFADC] --> TC[TPC_Calibration]
-    TOT[TOT_Skewness]
-    PCF[PSA_CalcFADC] --> PCG[PSA_CenterGravity] --> PCAL[PSA_Calibration] --> PEV[PSA_Event]
-  end
-  subgraph L2["層2 イベント再構成"]
-    REC[Reconstruct]
-  end
-  subgraph L3["層3 出力"]
-    OUT["Reconstruct/single_hit<br>再構成 TTree"]
-    TOTT["TOT_Skewness/tot_skewness<br>電子飛跡の TTree"]
-    PSAT["PSA_TreeWriter/psa<br>シンチレータのヒットの TTree"]
-  end
-  PRM["TPC較正ファイル<br>ゲイン・ドリフト速度"]
-  PPRM["PSA較正ファイル<br>位置・温度・エネルギー・ジオメトリ"]
+![第2段階のモジュールのつながり](docs/figures/stage2_flow.png)
 
-  ROOT --> RD
-  ROOT --> PRD
-  PRM -.-> TC
-  PRM -.-> TOT
-  PPRM -.-> PCF
-  PPRM -.-> PCAL
-  PPRM -.-> PEV
-  RD -- "FADC 波形(48 ch × 2)" --> CF
-  RD -- "TPC ヒット(パネル 0〜3)" --> TC
-  RD -- "TPC ヒット・時刻" --> TOT
-  PRD -- "MPPC の波形(ボード × 6 ch)" --> PCF
-  CF -- "電荷" --> TC
-  TC -- "Ke" --> REC
-  TOT -- "Pe, Ve, Len" --> REC
-  PEV -- "Eg, Pg(1 ヒットのイベント)" --> REC
-  PCAL --> PSAT
-  REC --> OUT
-  TOT --> TOTT
-```
+図の元は [`docs/figures/stage2_flow.dot`](docs/figures/stage2_flow.dot)(Graphviz)。
 
-実線はデータの受け渡し、点線は較正ファイルの読み込みです。
+矢印はデータの受け渡しです。各モジュールの箱の灰色の字は読む較正ファイル、緑の字は書く出力のツリーです。図には既定で使う流れだけを描いています(`Reconstruct.electron_direction` で選ぶ `TPC_ElectronDirectionPCA` は省略)。図の元(`.dot`)を直したら、`for f in config_flow stage1_flow stage2_flow; do dot -Tpng -Gdpi=150 docs/figures/$f.dot -o docs/figures/$f.png; done` で PNG を作り直します。
 
 | 項目 | 動作・条件 |
 | --- | --- |
-| 実行順 | 設定ファイルの `chain` 順。TPC＋PSAでは `ReadData` → `PSA_ReadData` とする |
+| 実行順 | 設定ファイルの `chain` 順。TPC＋PSAでは `TPC_ReadData` → `PSA_ReadData` とする |
 | イベント同期 | `PSA_ReadData.sync_tpc: true` でTPCのトリガーカウンタに合わせる |
 | TPCゲイン較正 | `TPC_Calibration.NoCalData: false` でゲインマップを使う |
 | 再構成の対象 | PSAが1ヒット、かつTPCエネルギーが有効なイベント |
@@ -234,22 +172,24 @@ flowchart TD
 
 較正ファイルとジオメトリの詳細・未確認事項は [PSA較正](calib/psa/README.md) を参照してください。
 
+TPC だけのモジュールは頭に `TPC_`、PSA だけのモジュールは `PSA_` を付けています(2026-12-15 から。前の `ReadData`、`CalcFADC`、`TOT_Skewness`、`ElectronDirectionPCA` は、設定ファイルや `--set` に書いても警告を出して新しい名前に読み替えます)。出力の ROOT ファイルの中のディレクトリ名は、前に作った出力と同じ名前(`TOT_Skewness/`、`ElectronDirectionPCA/`)のままです。
+
 | モジュール | すること | 主な出力(`SaveFile` の ROOT ファイルの中) |
 | --- | --- | --- |
 | `SaveFile` | 出力の ROOT ファイルを開く(`run_chain.py` が先頭に必ずつなぐ) | |
-| `ReadData` | 第1段階では生データのボード間同期、第2段階ではROOTからTPC情報を読み戻す | 波形・ヒットは `RawTreeWriter` で保存。積算・選別・描画は保存後に行う |
-| `CalcFADC` | FADC 波形からベースラインを引いて電荷を積分し、`TPC_Calibration` に渡す | なし(ベースライン・電荷の分布と 1-hit スペクトルは、生データのツリーから `scripts/calib/make_tpc_spec1hit.py` で後段で作る) |
+| `TPC_ReadData` | 第1段階では生データのボード間同期、第2段階ではROOTからTPC情報を読み戻す | 波形・ヒットは `RawTreeWriter` で保存。積算・選別・描画は保存後に行う |
+| `TPC_CalcFADC` | FADC 波形からベースラインを引いて電荷を積分し、`TPC_Calibration` に渡す | なし(ベースライン・電荷の分布と 1-hit スペクトルは、生データのツリーから `scripts/calib/make_tpc_spec1hit.py` で後段で作る) |
 | `TPC_Calibration` | 電荷とゲインマップから反跳電子のエネルギー | `TPC_Calibration/`: `Spectrum` など |
-| `TOT_Skewness` | 飛跡から散乱点 `Pe`、電子の方向 `Ve`、飛程 `Len`。`plane_hits`(既定 true、SMILE_tool_box と同じ)で、`Pe` の端を決めるスキューネスを生のヒット(ToT で重み付け)から、向きの直線 fit を面ごとのヒット(x–z、y–z)で、向きの符号を生のアノードのヒットの z で決める。false は 3 次元の点(アノード × カソードの組)で決める 2026-12-01 までの振る舞い | `TOT_Skewness/tot_skewness`(TTree) |
-| `ElectronDirectionPCA` | `Pe` から `radius_mm`(既定 10 mm)以内の飛跡の点の 3 次元の主成分分析で電子の方向 `Ve`(点と直線の距離を最小にする直線。向きは `Pe` から点の重心の側)。`Reconstruct` の `electron_direction` を `ElectronDirectionPCA` にしたときだけ使う(既定は `TOT_Skewness` の `Ve`) | `ElectronDirectionPCA/pca`(TTree、`tot_skewness` と同じ行) |
-| `PSA_ReadData` | PSA の生データ `ha<NN>_<番号>.dat` を全ボード読み、トリガーカウンタでイベントをそろえる(`ReadData` があればそれに合わせる)。別の storage は `extra_data_dirs` | `PSA_ReadData/HitPattern` |
+| `TPC_TOT_Skewness` | 飛跡から散乱点 `Pe`、電子の方向 `Ve`、飛程 `Len`。`plane_hits`(既定 true、SMILE_tool_box と同じ)で、`Pe` の端を決めるスキューネスを生のヒット(ToT で重み付け)から、向きの直線 fit を面ごとのヒット(x–z、y–z)で、向きの符号を生のアノードのヒットの z で決める。false は 3 次元の点(アノード × カソードの組)で決める 2026-12-01 までの振る舞い | `TOT_Skewness/tot_skewness`(TTree) |
+| `TPC_ElectronDirectionPCA` | `Pe` から `radius_mm`(既定 10 mm)以内の飛跡の点の 3 次元の主成分分析で電子の方向 `Ve`(点と直線の距離を最小にする直線。向きは `Pe` から点の重心の側)。`Reconstruct` の `electron_direction` を `TPC_ElectronDirectionPCA` にしたときだけ使う(既定は `TPC_TOT_Skewness` の `Ve`) | `ElectronDirectionPCA/pca`(TTree、`tot_skewness` と同じ行) |
+| `PSA_ReadData` | PSA の生データ `ha<NN>_<番号>.dat` を全ボード読み、トリガーカウンタでイベントをそろえる(`TPC_ReadData` があればそれに合わせる)。別の storage は `extra_data_dirs` | `PSA_ReadData/HitPattern` |
 | `PSA_CalcFADC` | 波形のペデスタルを引いてピークの周りを積分(`hg`, `lg`)、温度センサーの較正 | `PSA_CalcFADC/HG_haNN`, `LG_haNN` |
 | `PSA_CenterGravity` | 4 隅の信号の重心 `x_hg`, `y_hg`(`x_lg`, `y_lg`) | `PSA_CenterGravity/Map_haNN_chC` |
 | `PSA_Calibration` | 位置の補正(64 点の薄板スプライン)、ピクセル (n, m)、エネルギー | `PSA_Calibration/Corrected_haNN_chC`, `PixelHG_haNN`, `Energy_haNN` |
 | `PSA_TreeWriter` | PSA のヒットを 1 ヒット 1 行で書く | `PSA_TreeWriter/psa`(TTree) |
 | `PSA_Event` | ピクセルとジオメトリから吸収点 `Pg` [mm]、使えるヒットの数(`PSA_SingleHit` / `MultiHit` / `NoHits`)。`Reconstruct` に渡す | `PSA_Event/NHits`, `SingleHitEnergy` |
 | `Reconstruct` | TPC と PSA(`PSA_Event`)を合わせたイベント再構成。運動学の角度、飛跡があれば幾何の α と入射ガンマ線の方向 | `Reconstruct/single_hit`(TTree、`evt_id` = トリガーカウンタ) |
-| `RawTreeWriter` | チェーンにあるTPC・PSAの生情報を保存する。`ReadData`・`PSA_ReadData`の後につなぐ | `TPC_RawTreeWriter/raw`, `TPC_RawTreeWriter/run_info`(TTree) |
+| `RawTreeWriter` | チェーンにあるTPC・PSAの生情報を保存する。`TPC_ReadData`・`PSA_ReadData`の後につなぐ | `TPC_RawTreeWriter/raw`, `TPC_RawTreeWriter/run_info`(TTree) |
 
 ### PSA の raw ファイルの読み方とチャンネル番号
 
@@ -379,8 +319,9 @@ make -j8 && make install
 | 以前の main | 今 |
 | --- | --- |
 | `HA_CenterGravity`, `HA_Calc` | 削除。SMILE-2+ 用は `smile2p/` の `HA_CenterGravity_2p`, `HA_Calc_2p`(`ReadData_2p` など SMILE-2+ 用の一式と、設定例 [`config/smile2p/`](config/smile2p/) もある)。SMILE-3 の HA は `PSA_ReadData` → `PSA_CalcFADC` → `PSA_CenterGravity` → `PSA_Calibration`([`config/stage2/smile3_reconstruct.json`](config/stage2/smile3_reconstruct.json) の `chain`) |
-| `ReadData` の `save_track_png`, `save_fadc_png`, `save_fadc_a_filter`, `save_fadc_c_filter`, `fadc_a_filter_min/max`, `fadc_c_filter_min/max` | 削除(設定するとエラーで止まる)。飛跡や波形の図は第1段階の ROOT から後段のスクリプトで描く([`run_script/README.md`](run_script/README.md)) |
-| `TOT_Skewness` の既定 | `plane_hits = true` などのパラメータが増え、既定の再構成が変わった。同じ設定でも電子の向き(`Ve`)は以前と一致しない |
+| `TPC_ReadData` の `save_track_png`, `save_fadc_png`, `save_fadc_a_filter`, `save_fadc_c_filter`, `fadc_a_filter_min/max`, `fadc_c_filter_min/max` | 削除(設定するとエラーで止まる)。飛跡や波形の図は第1段階の ROOT から後段のスクリプトで描く([`run_script/README.md`](run_script/README.md)) |
+| `TPC_TOT_Skewness` の既定 | `plane_hits = true` などのパラメータが増え、既定の再構成が変わった。同じ設定でも電子の向き(`Ve`)は以前と一致しない |
+| モジュール名(2026-12-15) | TPC だけのモジュールの頭に `TPC_` を付けた: `ReadData` → `TPC_ReadData`、`CalcFADC` → `TPC_CalcFADC`、`TOT_Skewness` → `TPC_TOT_Skewness`、`ElectronDirectionPCA` → `TPC_ElectronDirectionPCA`。古い名前の設定ファイル・`--set`・`electron_direction` の値は、警告を出して新しい名前に読み替える。出力の ROOT ファイルの中のディレクトリ名(`TOT_Skewness/tot_skewness`、`ElectronDirectionPCA/pca` など)は変えていない |
 
 ビルドのあとは `python3 scripts/env/check_environment.py --mode all` で環境を確認できます。
 
@@ -389,7 +330,7 @@ make -j8 && make install
 ## データの置き場所
 
 読むランは、実行するときに `run_chain.py` の `--data-dir` で指定します。
-SMILE-3 の設定ファイルの `ReadData.data_dir`・`PSA_ReadData.data_dir` は空にしてあり、`--data-dir` も `--root-input` も無いと、`run_chain.py` はエラーで止まります
+SMILE-3 の設定ファイルの `TPC_ReadData.data_dir`・`PSA_ReadData.data_dir` は空にしてあり、`--data-dir` も `--root-input` も無いと、`run_chain.py` はエラーで止まります
 (付け忘れて別のランを処理しないため)。
 
 1 ランのディレクトリの中身:
@@ -437,7 +378,7 @@ TPC と PSA は同じ座標系と仮定しています。
 ## 電子の向きの決め方の比較
 
 `scripts/analysis/compare_electron_direction.py` は、同じランを 2 通りに再構成した出力(reference と test)から、電子の向きの 3 通りの決め方を、カットの段ごとの Lambert 正積の方向図・SPD・ARM で比べます。
-reference は今の既定(ToT 補正 + `TOT_Skewness` の直線 fit、`plane_hits = true`)。test は `TOT_Skewness.tot_correction=false`、`coincidence_window_clock=0`、`Reconstruct.electron_direction=ElectronDirectionPCA` で再構成したもので、その `single_hit` が PCA の向き、`tot_skewness` の `Ve` が補正なしの点群での直線 fit の向きです。
+reference は今の既定(ToT 補正 + `TPC_TOT_Skewness` の直線 fit、`plane_hits = true`)。test は `TPC_TOT_Skewness.tot_correction=false`、`coincidence_window_clock=0`、`Reconstruct.electron_direction=TPC_ElectronDirectionPCA` で再構成したもので、その `single_hit` が PCA の向き、`tot_skewness` の `Ve` が補正なしの点群での直線 fit の向きです。
 
 ```bash
 /usr/bin/python3 scripts/analysis/compare_electron_direction.py \

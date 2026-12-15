@@ -33,11 +33,11 @@ python3 run_chain.py <設定名> -o <出力ファイル> (--data-dir <ラン> | 
 | `-o`, `--output` | 出力する ROOT ファイル(必須) |
 | `-n`, `--n-events` | 処理するイベント数。省略すると全イベント(`-1`) |
 | `--root-input <ROOT>` | SMILE-3のRawTreeWriter ROOTを後段解析の入力にする。生データ用オプションや `--raw` と併用不可。1ファイル/run。出力先の親ディレクトリは自動作成する |
-| `--first-entry <N>` | `--root-input` と一緒に使う。raw ROOT の N 行目(0 から数える)から読む。`-n M` と合わせると N〜N+M−1 行目だけを読むので、1 つのランを複数のプロセスに分けて流せる(`ReadData.root_first_entry`、`PSA_ReadData.root_first_entry` に入る)。分けて同時に流し、出力をまとめて扱うのは `scripts/calib/parallel_chain.py` の `run_parallel` |
-| (`--root-input` のとき) | raw ROOT の中に読めない行(ファイルの一部が 0 で埋まって壊れた basket)があると、その行を飛ばして続け、`WARNING: row N ... cannot be read; skipped`(最初の 20 行)と、終わりに飛ばした行の数を出す。止めたいときは `--set ReadData.root_skip_unreadable=false`(`PSA_ReadData` も同じ)。壊れた場所は `scripts/check/check_root_holes.py` で調べられる |
-| `--data-dir` | ランのディレクトリ(`tpc_enc_a*.raw`、`ha*.dat` などがある所)。設定ファイルの `ReadData.data_dir`(と `PSA_ReadData.data_dir`、chain にあれば)に入る。SMILE-3 の設定ファイルでは空なので、生データを読むときは必須 |
-| `--extra-data-dir <ディレクトリ>` | 同じランの別のディレクトリ(FM では 2 つの storage の片方)。`ReadData.extra_data_dirs` と `PSA_ReadData.extra_data_dirs` に足す(何回でも) |
-| `--set モジュール.パラメータ=値` | 設定ファイルのパラメータをその場で上書き(何回でも)。値は JSON として読むので、小数のパラメータは `30.0` のように書く(`30` だと整数になり、型が合わずに止まる)。例: `--set CalcFADC.threshold=30.0` |
+| `--first-entry <N>` | `--root-input` と一緒に使う。raw ROOT の N 行目(0 から数える)から読む。`-n M` と合わせると N〜N+M−1 行目だけを読むので、1 つのランを複数のプロセスに分けて流せる(`TPC_ReadData.root_first_entry`、`PSA_ReadData.root_first_entry` に入る)。分けて同時に流し、出力をまとめて扱うのは `scripts/calib/parallel_chain.py` の `run_parallel` |
+| (`--root-input` のとき) | raw ROOT の中に読めない行(ファイルの一部が 0 で埋まって壊れた basket)があると、その行を飛ばして続け、`WARNING: row N ... cannot be read; skipped`(最初の 20 行)と、終わりに飛ばした行の数を出す。止めたいときは `--set TPC_ReadData.root_skip_unreadable=false`(`PSA_ReadData` も同じ)。壊れた場所は `scripts/check/check_root_holes.py` で調べられる |
+| `--data-dir` | ランのディレクトリ(`tpc_enc_a*.raw`、`ha*.dat` などがある所)。設定ファイルの `TPC_ReadData.data_dir`(と `PSA_ReadData.data_dir`、chain にあれば)に入る。SMILE-3 の設定ファイルでは空なので、生データを読むときは必須 |
+| `--extra-data-dir <ディレクトリ>` | 同じランの別のディレクトリ(FM では 2 つの storage の片方)。`TPC_ReadData.extra_data_dirs` と `PSA_ReadData.extra_data_dirs` に足す(何回でも) |
+| `--set モジュール.パラメータ=値` | 設定ファイルのパラメータをその場で上書き(何回でも)。値は JSON として読むので、小数のパラメータは `30.0` のように書く(`30` だと整数になり、型が合わずに止まる)。例: `--set TPC_CalcFADC.threshold=30.0` |
 
 ### 例
 
@@ -82,13 +82,13 @@ python3 run_chain.py my_test -o my_test.root -n 10000
 
 ### 飛跡・波形の描画
 
-`ReadData` はイベントの読み込みと同期を行います。飛跡・波形の積算、閾値による選別、PNG保存は、
+`TPC_ReadData` はイベントの読み込みと同期を行います。飛跡・波形の積算、閾値による選別、PNG保存は、
 `smile3_tpc_raw` で保存した `TPC_RawTreeWriter/raw` を読み、後段で行います。
 旧 `Image_A_C`、`FADC_TH`、`save_track_png`、`save_fadc_png`、`save_fadc_*_filter` と関連する閾値設定は削除しました。
 既存の設定ファイルや `--set` に残っている場合は取り除いてください。
 
 飛跡の積算は [TPC_DriftVelocity](../tutorials/4_MakeCalibration/TPC_DriftVelocity.ipynb)、
-イベントごとの飛跡・波形は [ReadData](../tutorials/1_DataIO/modules/1_ReadData/ReadData.ipynb) を参照してください。
+イベントごとの飛跡・波形は [TPC_ReadData](../tutorials/1_DataIO/modules/1_TPC_ReadData/TPC_ReadData.ipynb) を参照してください。
 rawツリーの `hit_a/c_strip`, `hit_a/c_clock`、`fadc_ch`, `fadc_wave`、`anode_time`, `cathode_time` で
 選別・描画・時刻に対する集計を行えます（時刻配列とboard IDの対応は `run_info`）。
 
@@ -105,7 +105,7 @@ bash run_runs.sh <設定名> <出力ディレクトリ> <ラン>... [-- <run_cha
 bash run_runs.sh smile3_tpc_only ../root_data/board/output20_0618 ../mount_data/storage_g0/run_20260618*
 
 # run_chain.py の引数を足す(-- の後ろ)
-bash run_runs.sh smile3_tpc_only out ../mount_data/storage_g0/run_2026061* -- --set CalcFADC.threshold=30.0 -n 10000
+bash run_runs.sh smile3_tpc_only out ../mount_data/storage_g0/run_2026061* -- --set TPC_CalcFADC.threshold=30.0 -n 10000
 ```
 
 出力は `<出力ディレクトリ>/output_<ラン名>.root` です。

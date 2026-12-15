@@ -12,10 +12,10 @@ ANLStatus TPC_Calibration::mod_define(){
 }
 
 ANLStatus TPC_Calibration::mod_initialize(){
-  if(!(exist_module("CalcFADC")))
+  if(!(exist_module("TPC_CalcFADC")))
     return AS_QUIT;
-  get_module("CalcFADC", &Q_TPC);
-  get_module("ReadData", &RawData);
+  get_module("TPC_CalcFADC", &Q_TPC);
+  get_module("TPC_ReadData", &RawData);
   
   if(exist_module("SaveFile")){
     SaveFile* saveModule = nullptr;
@@ -29,12 +29,12 @@ ANLStatus TPC_Calibration::mod_initialize(){
   if (RawData->Get_AnodeID()->empty() || RawData->Get_CathodeID()->empty())
     return AS_QUIT;
 
-  // Same ranges as ReadData's Track_A/C (1536 strips x 1024 clocks). The coincidences are counted from the hit
+  // Same ranges as TPC_ReadData's Track_A/C (1536 strips x 1024 clocks). The coincidences are counted from the hit
   // lists, so the Track_A/C histograms are not requested here (they cost a 3 MB reset and fill per event).
   max_anode = kStrips;
   max_cathode = kStrips;
   max_clock = kClockBins;
-  // FADC channel = 4 board + ch = strip / 32 (0-47), the index of CalcFADC's Get_Qanode/Get_Qcathode, also
+  // FADC channel = 4 board + ch = strip / 32 (0-47), the index of TPC_CalcFADC's Get_Qanode/Get_Qcathode, also
   // when boards are missing (until 2026-11-06 the channel was strip / (1536 / (4 x boards present)), wrong
   // and out of range when a board was missing, e.g. c01 of run_20260623T072649Z)
   Na = 4 * 12;
@@ -194,7 +194,7 @@ ANLStatus TPC_Calibration::mod_analyze(){
 
 // Occupied cells of Track_A/C as (row, strip, count), sorted by row then strip: row = min(clock, 1024) (the
 // overflow row), count saturated at 127 like TH2C.
-void TPC_Calibration::BuildCells(const std::vector<ReadData::Hit>& hits, std::vector<Cell>& cells){
+void TPC_Calibration::BuildCells(const std::vector<TPC_ReadData::Hit>& hits, std::vector<Cell>& cells){
   cell_keys_.clear();
   for(const auto& h : hits){
     const int row = std::min<int>(h.clock, kClockBins);

@@ -1,17 +1,17 @@
 {
   "_comment": [
-    "SMILE-3 TPC only: ReadData -> CalcFADC -> TPC_Calibration (no gain map) -> TOT_Skewness (electron track).",
+    "SMILE-3 TPC only: TPC_ReadData -> TPC_CalcFADC -> TPC_Calibration (no gain map) -> TPC_TOT_Skewness (electron track).",
     "TPC_Calibration runs with NoCalData: the energy is the charge [ADU].",
     "Give the run with --data-dir <run directory> (run_chain.py) or --root-input <raw ROOT>; data_dir is empty."
   ],
   "chain": [
-    "ReadData",
-    "CalcFADC",
+    "TPC_ReadData",
+    "TPC_CalcFADC",
     "TPC_Calibration",
-    "TOT_Skewness"
+    "TPC_TOT_Skewness"
   ],
   "parameters": {
-    "ReadData": {
+    "TPC_ReadData": {
       "data_dir": "",
       "extra_data_dirs": [],
       "reverse_TPC": false,
@@ -27,7 +27,7 @@
       },
       "root_file": ""
     },
-    "CalcFADC": {
+    "TPC_CalcFADC": {
       "base_window": 30.0,
       "threshold": 20.0,
       "_doc": {
@@ -55,7 +55,7 @@
       },
       "energy_correction_file": "{repo}/calib/tpc/tpc_energy_correction.dat"
     },
-    "TOT_Skewness": {
+    "TPC_TOT_Skewness": {
       "pitch_x_mm_per_strip": 0.4,
       "pitch_y_mm_per_strip": 0.4,
       "pitch_z_mm_per_clock": 0.383,

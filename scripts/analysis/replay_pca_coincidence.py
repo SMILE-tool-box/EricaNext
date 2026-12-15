@@ -23,9 +23,9 @@ def main():
     if a.window<0 or a.jobs<1 or a.chunk<1:ap.error('Nonnegative window and positive jobs/chunk required')
     a.out.mkdir(parents=True,exist_ok=True)
     cfg=ec.load('smile3_reconstruct')
-    cfg['parameters']['TOT_Skewness']['tot_correction']=False
-    cfg['parameters']['TOT_Skewness']['coincidence_window_clock']=a.window
-    cfg['parameters']['Reconstruct']['electron_direction']='ElectronDirectionPCA'
+    cfg['parameters']['TPC_TOT_Skewness']['tot_correction']=False
+    cfg['parameters']['TPC_TOT_Skewness']['coincidence_window_clock']=a.window
+    cfg['parameters']['Reconstruct']['electron_direction']='TPC_ElectronDirectionPCA'
     cfg['parameters']['Reconstruct']['source_position']=[-380.,-1090.,-1412.]
     config=a.out/f'config_window{a.window:g}.json'
     if config.exists():

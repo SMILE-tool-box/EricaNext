@@ -7,8 +7,8 @@
 #include <TTree.h>
 
 #include "SaveFile.h"
-#include "ReadData.h"
-#include "CalcFADC.h"
+#include "TPC_ReadData.h"
+#include "TPC_CalcFADC.h"
 #include "EnergyCorrection.h"
 
 using namespace anlnext;
@@ -28,15 +28,15 @@ class TPC_Calibration : public BasicModule {
   double    Get_Energy()  const {return Energy;};
 
  private:
-  static constexpr int  kStrips = 128*12;   // strips per side (ReadData Track_A/C x axis)
+  static constexpr int  kStrips = 128*12;   // strips per side (TPC_ReadData Track_A/C x axis)
   static constexpr int  kClockBins = 1024;  // clock bins of Track_A/C; larger clocks share the overflow row
   struct Cell { int row; int strip; int count; };
-  void BuildCells(const std::vector<ReadData::Hit>& hits, std::vector<Cell>& cells);
+  void BuildCells(const std::vector<TPC_ReadData::Hit>& hits, std::vector<Cell>& cells);
   std::vector<int>      cell_keys_;
   std::vector<Cell>     cells_a_, cells_c_;
 
-  const ReadData       *RawData = nullptr;
-  const CalcFADC       *Q_TPC = nullptr;
+  const TPC_ReadData       *RawData = nullptr;
+  const TPC_CalcFADC       *Q_TPC = nullptr;
 
   int                   max_anode, max_cathode, max_clock;
   int                   Na, Nc;

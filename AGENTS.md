@@ -321,3 +321,11 @@ TPCのTOT座標の面番号（strip/384）は0:(+X,-Y)、1:(+X,+Y)、2:(-X,+Y)�
 - `scripts/analysis/try_pca_coincidence.py` の事象数 4957 の固定の確認を、監査ファイルの事象数の確認に変えた(今の既定では 4956)。
 
 2026-12-08: GitHub の main を feature-restructure(6c5654c)に一度 fast-forward したあと、2998ea7 に戻した(main への取り込みはプルリクエスト経由で行う)。以前の main で入れた人向けの確認: まっさらな clone(6c5654c)で以前の README の手順のままビルドでき、`smile3_reconstruct --root-input`(20261115 run03、2 万イベント)が通った。README に「以前の main(2998ea7)から移る人へ」(なくなった `HA_CenterGravity`/`HA_Calc`、`ReadData` の描画パラメータ、`TOT_Skewness` の既定の変更)を追加。`scripts/env/check_environment.py` が改名前の `TPC_RawTreeWriter` を探して常に NG になっていたのを `RawTreeWriter` に直した。
+
+2026-12-15: TPC だけのモジュールの頭に `TPC_` を付けた(`ReadData` → `TPC_ReadData`、`CalcFADC` → `TPC_CalcFADC`、`TOT_Skewness` → `TPC_TOT_Skewness`、`ElectronDirectionPCA` → `TPC_ElectronDirectionPCA`)。命名の規則は「TPC だけ・PSA だけのモジュールは `TPC_` / `PSA_` を頭に付ける」。この AGENTS.md の 2026-12-14 までの記述は古い名前のまま。
+- 変えたもの: クラス名・ファイル名・ディレクトリ名(`source/modules/TPC_*/`)、`get_module` / `exist_module` の名前、エラーの文の頭、`EricaPy.i`、`sources.cmake`、SMILE-3 の設定ファイル 7 つ、`run_chain.py`、スクリプト、ノートブック 23 冊のセル(実行結果のログは当時のまま)、モジュール解説のフォルダ(`1_TPC_ReadData/TPC_ReadData.ipynb` など 4 つ)、README などのドキュメント、`docs/figures/` の図。
+- 変えていないもの: 出力の ROOT ファイルの中のディレクトリ名(`TOT_Skewness/tot_skewness`、`ElectronDirectionPCA/pca`、空の `ReadData/`)、evs の `TOT_Skewness`、補助クラス `TPC_Encoder`・`CP80256` のメソッド `ReadData`、SMILE-2+ の `*_2p`。
+- 互換: `config/ericanext_config.py` の `MODULE_RENAMES`。古い名前の設定ファイル(`chain`・`parameters`)と `--set`、`Reconstruct.electron_direction` の値(C++ でも)を、警告を出して新しい名前に読み替える。
+- 確認: 名前を変える前のビルドの出力と、`smile3_reconstruct`(20261115 run03 の raw ROOT の 3000 行、点群つき・線源の位置あり)、同じく ToT 補正なし + PCA(古い名前の `--set` と `electron_direction` で渡した)、`smile3_tpc_only`、`smile3_tpc_energy`(3000 行)、`smile3_tpc_raw`(6 月の TPC の生データ 2000 イベント)の全オブジェクト(ツリーの全行、ヒストグラムの全ビン)が一致。名前を変える前の `smile3_tpc_only.json`(古い名前のまま)で流した出力も一致。`check_environment.py --mode all` も通る。
+- README と `docs/figures/` の図(第 1・第 2 段階、設定ファイルからチェーンを組む)を Mermaid から Graphviz の PNG にした(元は `docs/figures/*.dot`)。
+

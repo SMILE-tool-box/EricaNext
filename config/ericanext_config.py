@@ -3,7 +3,7 @@
     import ericanext_config as ec
     cfg = ec.load("smile3_tpc_only")
     cfg["chain"]                     # module order
-    cfg["parameters"]["CalcFADC"]    # {"base_window": 30.0, "threshold": 20.0, ...}
+    cfg["parameters"]["TPC_CalcFADC"]    # {"base_window": 30.0, "threshold": 20.0, ...}
 
 Keys starting with "_" are comments and are dropped by load(); in strings
 "{data_root}" is replaced by data_root() and "{repo}" by the top of this repository.
@@ -101,10 +101,50 @@ def config_path(name):
     return matches[0]
 
 
+# SMILE-3 TPC modules renamed on 2026-12-15 (TPC_ prefix). Old names in config files and --set are read as the new ones.
+MODULE_RENAMES = {
+    "ReadData": "TPC_ReadData",
+    "CalcFADC": "TPC_CalcFADC",
+    "TOT_Skewness": "TPC_TOT_Skewness",
+    "ElectronDirectionPCA": "TPC_ElectronDirectionPCA",
+}
+
+
+_WARNED = set()
+
+
+def new_module_name(name, where=""):
+    """The current name of a module; warns once per old name and place"""
+    if name in MODULE_RENAMES:
+        new = MODULE_RENAMES[name]
+        if (name, where) not in _WARNED:
+            _WARNED.add((name, where))
+            print(f"ericanext_config: WARNING: module {name} was renamed to {new}{where}; read as {new}", file=sys.stderr)
+        return new
+    return name
+
+
+def rename_modules(cfg, where=""):
+    """Replace old module names in chain, parameters and Reconstruct.electron_direction"""
+    if "chain" in cfg:
+        cfg["chain"] = [new_module_name(m, where) for m in cfg["chain"]]
+    params = cfg.get("parameters", {})
+    for old in [m for m in params if m in MODULE_RENAMES]:
+        new = new_module_name(old, where)
+        if new in params:
+            raise ValueError(f"both {old} and {new} are in the parameters{where}")
+        params[new] = params.pop(old)
+    rec = params.get("Reconstruct", {})
+    if rec.get("electron_direction") in MODULE_RENAMES:
+        rec["electron_direction"] = MODULE_RENAMES[rec["electron_direction"]]
+    return cfg
+
+
 def load(name):
     """Load a configuration from stage1/, stage2/, or an explicit JSON path."""
     path = config_path(name)
     with open(path) as fp:
         raw = json.load(fp)
+    rename_modules(raw, f" ({os.path.basename(path)})")
     return _resolve(raw, {"{data_root}": data_root, "{repo}": lambda: REPO_DIR,
                           "{data_top}": data_top_2p, "{tpc_caldata}": tpc_caldata_2p, "{sim_data}": sim_data_2p})

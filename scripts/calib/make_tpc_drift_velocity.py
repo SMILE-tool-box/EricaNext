@@ -28,7 +28,7 @@ SMILE-3: z_gem = 5 mm (uPIC - GEM; 10 mm with the second GEM, as in the CAD), dr
 The run must have the electrons uniformly in the drift volume (the clock distribution must be a box). The
 file is written only when the checks pass (--force writes it anyway); look at <output dir>/qa/<name>.png.
 Unlike SMILE-2+ (velocity vs time in 10 min bins), the SMILE-3 file has one value for the whole run;
-TOT_Skewness reads the lines "clock_offset <clock>" and "velocity <mm/clock>".
+TPC_TOT_Skewness reads the lines "clock_offset <clock>" and "velocity <mm/clock>".
 """
 import argparse
 import datetime

@@ -7,7 +7,7 @@
 #include <TTree.h>
 
 #include "SaveFile.h"
-#include "ReadData.h"
+#include "TPC_ReadData.h"
 #include "PSA_ReadData.h"
 #include "PSA_RawEvent.h"
 
@@ -16,7 +16,7 @@ using namespace anlnext;
 // Saves the raw information of the readers present in the chain.
 // Existing TPC_RawTreeWriter/* and PSA_RawTreeWriter/* on-disk paths are retained
 // so that existing reconstruction and analysis scripts can read both old and new files.
-// Place this module after ReadData and/or PSA_ReadData, before any event selection.
+// Place this module after TPC_ReadData and/or PSA_ReadData, before any event selection.
 class RawTreeWriter : public BasicModule {
   DEFINE_ANL_MODULE(RawTreeWriter, 1.0);
 
@@ -39,7 +39,7 @@ class RawTreeWriter : public BasicModule {
   std::vector<int> psa_ids_;
   PSA_RawEvent psa_row_;
   int psa_schema_version_=2, psa_n_sample_=50, psa_n_sig_=8;
-  const ReadData* RawData = nullptr;
+  const TPC_ReadData* RawData = nullptr;
 
   int tpc_schema_version_ = 2;
 
@@ -57,7 +57,7 @@ class RawTreeWriter : public BasicModule {
   // fadc_ch: 0-47 anode (4*board + ch), 48-95 cathode (48 + 4*board + ch), with the
   // board number of the file name (tpc_enc_a<board>), so a missing board leaves a gap.
   // fadc_wave holds 512 samples per entry of fadc_ch, in the same order. Cathode
-  // waveforms are stored inverted (1023 - ADC) exactly as CalcFADC receives them.
+  // waveforms are stored inverted (1023 - ADC) exactly as TPC_CalcFADC receives them.
   std::vector<short> fadc_ch, fadc_wave;
 
   // run info

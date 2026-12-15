@@ -5,7 +5,7 @@
     /usr/bin/python3 scripts/calib/make_tpc_spec1hit.py -o spec1hit.root raw.root [raw2.root ...]
 
 The charge of every FADC channel is computed from TPC_RawTreeWriter/raw (fadc_ch, fadc_wave) exactly as
-CalcFADC does (baseline = mean of the first base_window samples, added sample by sample as in C++; charge =
+TPC_CalcFADC does (baseline = mean of the first base_window samples, added sample by sample as in C++; charge =
 sum of (wave - baseline) over the samples more than threshold above it). Cathode waveforms in the tree are
 already inverted (1023 - ADC).
 
@@ -23,7 +23,7 @@ Output (ROOT file):
   Anode_1Hit_board_A<i>_C<j>, Cathode_1Hit_board_A<i>_C<j>  TH1D per board pair (i, j = 0-11)
   Anode_1Hit_2ch_A<i>_C<j>, Cathode_1Hit_2ch_A<i>_C<j>      TH1D per 2-channel group pair (i, j = 0-23)
   Anode_1Hit_upic_A<p>_C<p>, Cathode_1Hit_upic_A<p>_C<p>    TH1D per μ-PIC (p = 0-3; sum of its 12 channels)
-  Spectra: 2000 bins, 0-1e4 [ADU x sample] (as the former CalcFADC histograms).
+  Spectra: 2000 bins, 0-1e4 [ADU x sample] (as the former TPC_CalcFADC histograms).
 and <output dir>/qa/<output name>_board.png (board 1-hit spectra per panel). Look at it before using the file.
 """
 import argparse
@@ -74,7 +74,7 @@ struct Spec1Hit {
     for(size_t i=0; i<chs.size(); i++){
       const short* w = &wave[i*nclk];
       double mean = 0, c = 0;
-      for(int k=0; k<base_window; k++)  mean += w[k] / (double)base_window;   // as CalcFADC::IntegWave
+      for(int k=0; k<base_window; k++)  mean += w[k] / (double)base_window;   // as TPC_CalcFADC::IntegWave
       for(int k=base_window; k<nclk; k++)
         if(w[k] - mean > threshold)  c += w[k] - mean;
       int s = chs[i] >= 48, ch = chs[i] % 48;
@@ -131,8 +131,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("inputs", nargs="+", help="output ROOT files of smile3_tpc_raw (TPC_RawTreeWriter/raw)")
     ap.add_argument("-o", "--output", required=True, help="output ROOT file")
-    ap.add_argument("--base-window", type=int, default=30, help="baseline samples (CalcFADC.base_window)")
-    ap.add_argument("--threshold", type=float, default=20.0, help="charge threshold [ADU] (CalcFADC.threshold)")
+    ap.add_argument("--base-window", type=int, default=30, help="baseline samples (TPC_CalcFADC.base_window)")
+    ap.add_argument("--threshold", type=float, default=20.0, help="charge threshold [ADU] (TPC_CalcFADC.threshold)")
     ap.add_argument("--overwrite", action="store_true")
     ap.add_argument("--no-qa", action="store_true", help="do not write the QA figure")
     args = ap.parse_args()

@@ -1,28 +1,28 @@
 {
   "_comment": [
-    "SMILE-3 ETCC: ReadData -> PSA_* (scintillator) -> CalcFADC -> TPC_Calibration -> PSA_Event -> TOT_Skewness -> Reconstruct.",
-    "PSA_* come before CalcFADC (any module that returns AS_SKIP stops the later ones for that event; CalcFADC and TPC_Calibration do not skip; TPC_Calibration sets the evs TPC_Ee_Valid). TOT_Skewness skips events without anode or cathode hits, so it is just before Reconstruct. Reconstruct writes events with PSA_SingleHit and TPC_Ee_Valid; the track branches (has_track = 1) need TOT_Ve_TRA.",
-    "PSA_ReadData follows the events of ReadData (sync_tpc). --data-dir changes ReadData.data_dir and PSA_ReadData.data_dir; --extra-data-dir adds the other storage of a split run.",
+    "SMILE-3 ETCC: TPC_ReadData -> PSA_* (scintillator) -> TPC_CalcFADC -> TPC_Calibration -> PSA_Event -> TPC_TOT_Skewness -> Reconstruct.",
+    "PSA_* come before TPC_CalcFADC (any module that returns AS_SKIP stops the later ones for that event; TPC_CalcFADC and TPC_Calibration do not skip; TPC_Calibration sets the evs TPC_Ee_Valid). TPC_TOT_Skewness skips events without anode or cathode hits, so it is just before Reconstruct. Reconstruct writes events with PSA_SingleHit and TPC_Ee_Valid; the track branches (has_track = 1) need TOT_Ve_TRA.",
+    "PSA_ReadData follows the events of TPC_ReadData (sync_tpc). --data-dir changes TPC_ReadData.data_dir and PSA_ReadData.data_dir; --extra-data-dir adds the other storage of a split run.",
     "Uses calib/psa/energy_haNN.csv and calib/psa/geometry.csv; hits of blocks without them are not used by PSA_Event.",
     "Ke is the charge [ADU] while TPC_Calibration.NoCalData is true (no SMILE-3 TPC gain map yet): the angles are then not physical.",
-    "The TPC positions (TOT_Skewness, panel layout around the uPIC centre) and the PSA geometry (X: E, Y: S, Z: down) are not yet checked to be the same frame."
+    "The TPC positions (TPC_TOT_Skewness, panel layout around the uPIC centre) and the PSA geometry (X: E, Y: S, Z: down) are not yet checked to be the same frame."
   ],
   "chain": [
-    "ReadData",
+    "TPC_ReadData",
     "PSA_ReadData",
     "PSA_CalcFADC",
     "PSA_CenterGravity",
     "PSA_Calibration",
     "PSA_TreeWriter",
-    "CalcFADC",
+    "TPC_CalcFADC",
     "TPC_Calibration",
     "PSA_Event",
-    "TOT_Skewness",
-    "ElectronDirectionPCA",
+    "TPC_TOT_Skewness",
+    "TPC_ElectronDirectionPCA",
     "Reconstruct"
   ],
   "parameters": {
-    "ReadData": {
+    "TPC_ReadData": {
       "data_dir": "",
       "extra_data_dirs": [],
       "reverse_TPC": false,
@@ -38,7 +38,7 @@
       },
       "root_file": ""
     },
-    "CalcFADC": {
+    "TPC_CalcFADC": {
       "base_window": 30.0,
       "threshold": 20.0,
       "_units": {
@@ -73,10 +73,10 @@
       "sync_tpc": true,
       "save_hit_pattern": true,
       "_doc": {
-        "data_dir": "1 ラン分の生データ(ha<ボード>_<番号>.dat)のディレクトリ。.dat が無い番号は .dat.tmp を読む。TPC と同じランのディレクトリ(--data-dir で ReadData.data_dir と一緒に変わる)。空にしておき、run_chain.py の --data-dir で指定する",
+        "data_dir": "1 ラン分の生データ(ha<ボード>_<番号>.dat)のディレクトリ。.dat が無い番号は .dat.tmp を読む。TPC と同じランのディレクトリ(--data-dir で TPC_ReadData.data_dir と一緒に変わる)。空にしておき、run_chain.py の --data-dir で指定する",
         "extra_data_dirs": "ほかにも HA のファイルがあるディレクトリ(同じランの別の storage ノード、例 storage_g0/<ラン>)。同じボードのファイルが複数のディレクトリにあれば、番号でまとめて読む(同じ番号が 2 つあれば警告して 1 つだけ)",
         "recursive": "true: data_dir と extra_data_dirs のサブディレクトリも探す(長いランで part0, part1, … に分かれたもの。UVSOR の 20261103_run12 など)",
-        "sync_tpc": "true: チェーンに ReadData があれば、そのイベント(トリガーカウンタ、ReadData.event_id = true)に合わせて読む。ReadData が無いときは HA のボード同士をトリガーカウンタでそろえる",
+        "sync_tpc": "true: チェーンに TPC_ReadData があれば、そのイベント(トリガーカウンタ、TPC_ReadData.event_id = true)に合わせて読む。TPC_ReadData が無いときは HA のボード同士をトリガーカウンタでそろえる",
         "save_hit_pattern": "true: ボード × ch のヒット数(PSA_ReadData/HitPattern)を保存する",
         "root_file": "後段解析に使うRawTreeWriterのROOTファイル。空なら生データを読む。指定時はdata_dir・extra_data_dirsを使わない。TPCは全波形・ヒット保存、PSAはRawTreeWriterでPSA生情報を保存したROOTが必要"
       },
@@ -176,7 +176,7 @@
         "save_hists": "true: 使ったヒットの数(NHits)と 1 ヒットのイベントのエネルギー(SingleHitEnergy)を保存する"
       }
     },
-    "TOT_Skewness": {
+    "TPC_TOT_Skewness": {
       "pitch_x_mm_per_strip": 0.4,
       "pitch_y_mm_per_strip": 0.4,
       "pitch_z_mm_per_clock": 0.383,
@@ -210,14 +210,14 @@
         "plane_hits": "true(既定、SMILE_tool_box と同じ): スキューネス(Pe の端)を生のヒット(ストリップ・クロックごと。ストリップの ToT で重み付けされる)から、向きの直線 fit を面ごとのヒット(x–z、y–z。アノード × カソードの組み合わせの偽の点を含まない)で、向きの符号を生のアノードのヒットの z で決める。面 0、2 はアノード = x、カソード = y、面 1、3 は逆。false: 3 つとも 3 次元の点(アノード × カソードの組)で決める(2026-12-01 までの EricaNext。ToT 補正ありでは ToT の重みが消え、偽の点で fit が水平に寄る)"
       }
     },
-    "ElectronDirectionPCA": {
+    "TPC_ElectronDirectionPCA": {
       "radius_mm": 10.0,
       "min_points": 3,
       "_units": {
         "radius_mm": "mm"
       },
       "_doc": {
-        "_": "反跳電子の向きを、TOT_Skewness の飛跡の点のうち散乱点 Pe から radius_mm 以内の点の 3 次元の主成分分析で出す(点と直線の距離の 2 乗和を最小にする直線。TOT_Skewness の向きは z を x、y の関数とする 2 つの直線の fit)。向きは Pe から使った点の重心へ向かう側。ツリー ElectronDirectionPCA/pca(tot_skewness と同じ行)に Ve、使った点の数、共分散の固有値、linearity(最大の固有値 / 和)を書く。Reconstruct で使うのは electron_direction が ElectronDirectionPCA のときだけ",
+        "_": "反跳電子の向きを、TPC_TOT_Skewness の飛跡の点のうち散乱点 Pe から radius_mm 以内の点の 3 次元の主成分分析で出す(点と直線の距離の 2 乗和を最小にする直線。TPC_TOT_Skewness の向きは z を x、y の関数とする 2 つの直線の fit)。向きは Pe から使った点の重心へ向かう側。ツリー ElectronDirectionPCA/pca(tot_skewness と同じ行)に Ve、使った点の数、共分散の固有値、linearity(最大の固有値 / 和)を書く。Reconstruct で使うのは electron_direction が TPC_ElectronDirectionPCA のときだけ",
         "radius_mm": "Pe を中心にした球の半径。この中の点で主成分分析をする [mm]",
         "min_points": "向きを出すのに要る点の数の下限。少なければ向きなし(has_ve = 0)"
       }
@@ -228,11 +228,11 @@
         "source_position": "mm"
       },
       "_doc": {
-        "_": "PSA_SingleHit(使ったヒットが 1 つ)かつ TPC_Ee_Valid のイベントで、Eg = PSA のエネルギー、Pg = 吸収点、Ke = TPC_Calibration のエネルギーから single_hit の TTree を作る。TOT_Skewness があれば、飛跡(Pe、Ve)から幾何の α(cos_alpha_geo = Vg·Ve、Vg = Pg − Pe の単位ベクトル)と、入射ガンマ線の方向 Vi(線源から検出器へ向かう単位ベクトル)も出す。飛跡が無いイベントは has_track = 0 で、それらの値は 0xffffffff",
+        "_": "PSA_SingleHit(使ったヒットが 1 つ)かつ TPC_Ee_Valid のイベントで、Eg = PSA のエネルギー、Pg = 吸収点、Ke = TPC_Calibration のエネルギーから single_hit の TTree を作る。TPC_TOT_Skewness があれば、飛跡(Pe、Ve)から幾何の α(cos_alpha_geo = Vg·Ve、Vg = Pg − Pe の単位ベクトル)と、入射ガンマ線の方向 Vi(線源から検出器へ向かう単位ベクトル)も出す。飛跡が無いイベントは has_track = 0 で、それらの値は 0xffffffff",
         "source_position": "線源の位置 [mm](検出器の座標系、3 つの値)。書くと ARM(cos_arm、arm [deg])と SPD(spd [deg])も出す。空なら出さない",
-        "electron_direction": "反跳電子の向き Ve を出すモジュール。TOT_Skewness(既定。z(x)、z(y) の直線の fit)か ElectronDirectionPCA(Pe の周りの点の 3 次元の主成分分析)。Pe はどちらも TOT_Skewness"
+        "electron_direction": "反跳電子の向き Ve を出すモジュール。TPC_TOT_Skewness(既定。z(x)、z(y) の直線の fit)か TPC_ElectronDirectionPCA(Pe の周りの点の 3 次元の主成分分析)。Pe はどちらも TPC_TOT_Skewness"
       },
-      "electron_direction": "TOT_Skewness"
+      "electron_direction": "TPC_TOT_Skewness"
     }
   }
 }

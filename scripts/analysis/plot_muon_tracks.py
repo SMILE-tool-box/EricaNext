@@ -2,22 +2,22 @@
 """Straight, long TPC tracks (muon-like) with the HA hits of the same event, one PNG per event.
 
     python3 run_script/run_chain.py smile3_reconstruct --root-input <etcc raw.root> -o recon_cloud.root \\
-        --first-entry 2000000 -n 20000 --set TOT_Skewness.flag_save_cloud=true
+        --first-entry 2000000 -n 20000 --set TPC_TOT_Skewness.flag_save_cloud=true
     /usr/bin/python3 scripts/analysis/plot_muon_tracks.py recon_cloud.root calib/psa/geometry.csv <out prefix> \\
         [--min-extent 200 --max-rms 5 --top 8 --min-ha-energy 0]
 
-- Input: a smile3_reconstruct output made with TOT_Skewness.flag_save_cloud=true. TOT_Skewness/tot_skewness must
+- Input: a smile3_reconstruct output made with TPC_TOT_Skewness.flag_save_cloud=true. TOT_Skewness/tot_skewness must
   have evt_id (from commit 7f3c522); the HA hits come from PSA_TreeWriter/psa, matched by trig == evt_id.
-- A track is the TOT_Skewness point cloud (unique points). Straight-line fit by PCA: extent = 1-99 % range of the
+- A track is the TPC_TOT_Skewness point cloud (unique points). Straight-line fit by PCA: extent = 1-99 % range of the
   points along the line, rms = RMS distance of the points from the line. Kept: >= --min-points points,
   extent >= --min-extent mm, rms <= --max-rms mm; the longest first.
 - HA hits: hits with a pixel, at the position of PSA_Event (centre of the block + pitch ((n - 4.5) u + (m - 4.5) v)
   with geometry.csv), with energy >= --min-ha-energy keV.
-- Drawn: 3D and the X-Y, X-Z, Y-Z projections; track points (blue), the fitted line (dotted), TOT_Skewness Pe and
+- Drawn: 3D and the X-Y, X-Z, Y-Z projections; track points (blue), the fitted line (dotted), TPC_TOT_Skewness Pe and
   Ve (orange), HA hits (green squares, energy [keV] written in X-Y; saturated hits: open purple squares,
   ">E sat HG" / ">E sat HG+LG": their energy is a lower limit and their pixel is pulled to the block centre), the TPC drift volume (uPIC +-153.6 mm,
   Z 5-317 mm) and the HA blocks of geometry.csv. Z is drawn downwards (geometry.csv: X: E, Y: S, Z: down).
-- The track is in the frame of TOT_Skewness and the HA in that of geometry.csv; that the two are the same is not
+- The track is in the frame of TPC_TOT_Skewness and the HA in that of geometry.csv; that the two are the same is not
   checked yet (AGENTS.md).
 - Needs PyROOT, numpy, matplotlib: /usr/bin/python3.
 """
@@ -26,7 +26,7 @@ import csv
 
 import numpy as np
 
-HX, ZG, ZT = 153.6, 5.0, 317.0      # uPIC half width, GEM (TOT_Skewness.z_gem_mm) and top of the drift [mm]
+HX, ZG, ZT = 153.6, 5.0, 317.0      # uPIC half width, GEM (TPC_TOT_Skewness.z_gem_mm) and top of the drift [mm]
 HIT_STYLE = dict(c="#2b8a3e", edgecolors="#2b8a3e")                       # HA hit: filled green square
 SAT_STYLE = dict(c="white", edgecolors="#7048e8", linewidths=1.5)          # saturated HA hit: open purple square
 
@@ -122,7 +122,7 @@ def plot_track(r, ha_hits, geo, path):
                            color=style["edgecolors"], xytext=(4, 3), textcoords="offset points")
         g.plot([m[i] - L * ax[i], m[i] + L * ax[i]], [m[j] - L * ax[j], m[j] + L * ax[j]], color="#666666", lw=1, ls=":",
                label="straight-line fit (PCA)")
-        g.scatter(Pe[i], Pe[j], s=80, c="#e8590c", marker="*", label="TOT_Skewness Pe", zorder=5)
+        g.scatter(Pe[i], Pe[j], s=80, c="#e8590c", marker="*", label="TPC_TOT_Skewness Pe", zorder=5)
         g.plot([Pe[i], Pe[i] + 40 * ve[i]], [Pe[j], Pe[j] + 40 * ve[j]], color="#e8590c", lw=2, label="Ve (40 mm)")
         g.set(xlabel=f"{an.upper()} [mm]", ylabel=f"{bn.upper()} [mm]", aspect="equal", xlim=(-210, 210),
               ylim=((-210, 210) if j == 1 else (380, -40)))

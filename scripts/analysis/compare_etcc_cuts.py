@@ -79,7 +79,7 @@ def read_events(files, require_tracks=True):
     return {key: np.concatenate([p[key] for p in pieces]) for key in pieces[0]}, audit
 
 
-Z_GEM, Z_TOP = 5.0, 317.0   # drift region: GEM (TOT_Skewness.z_gem_mm) and top plate [mm]
+Z_GEM, Z_TOP = 5.0, 317.0   # drift region: GEM (TPC_TOT_Skewness.z_gem_mm) and top plate [mm]
 
 
 def masks(d, scale, margin, alpha):

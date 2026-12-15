@@ -78,7 +78,7 @@ def band_profiles(h, ref_strip):
 
 
 side_name = "Anode" if args.side == "a" else "Cathode"
-# Outer wall side of a SMILE-3 μPIC (local strip), from TOT_Skewness::Get_TPC_XYZ:
+# Outer wall side of a SMILE-3 μPIC (local strip), from TPC_TOT_Skewness::Get_TPC_XYZ:
 # anode = ±(strip + 0.5) pitch, cathode = ±(strip - 383.5) pitch from the centre of the four μPICs.
 wall_strip = NSTRIP - 1 if args.side == "a" else 0
 h2, n2 = fill_map(args.smile2p, "RawTreeWriter_2p/raw", "smile2p", 0, args.n_events)

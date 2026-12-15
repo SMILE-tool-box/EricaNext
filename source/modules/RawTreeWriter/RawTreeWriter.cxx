@@ -2,9 +2,9 @@
 #include <iostream>
 
 ANLStatus RawTreeWriter::InitializeTPC(){
-  if(!exist_module("SaveFile") || !exist_module("ReadData"))
+  if(!exist_module("SaveFile") || !exist_module("TPC_ReadData"))
     return AS_QUIT;
-  get_module("ReadData", &RawData);
+  get_module("TPC_ReadData", &RawData);
 
   n_anode   = RawData->Get_AnodeID()->size();
   n_cathode = RawData->Get_CathodeID()->size();
@@ -121,11 +121,11 @@ ANLStatus RawTreeWriter::AnalyzePSA(){
 }
 
 ANLStatus RawTreeWriter::mod_initialize(){
-  if(!exist_module("SaveFile") || (!exist_module("ReadData") && !exist_module("PSA_ReadData"))){
+  if(!exist_module("SaveFile") || (!exist_module("TPC_ReadData") && !exist_module("PSA_ReadData"))){
     std::cerr << "RawTreeWriter: SaveFile and at least one raw reader are required" << std::endl;
     return AS_CRITICAL_ERROR_TO_FINALIZE;
   }
-  if(exist_module("ReadData")){
+  if(exist_module("TPC_ReadData")){
     if(InitializeTPC()!=AS_OK) return AS_CRITICAL_ERROR_TO_FINALIZE;
   }
   if(exist_module("PSA_ReadData")){

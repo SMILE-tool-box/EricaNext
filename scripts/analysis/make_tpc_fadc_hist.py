@@ -140,7 +140,7 @@ def main():
     summary={'inputs':used,'events':int(acc.events),'max_events':args.max_events,'n_fadc_clk':info[0][0],
              'x_unit':'sample','y_unit':'ADU','sample_period_ns':20,
              'selection':'all stored waveforms; no pulse or charge selection; no baseline subtraction',
-             'cathode':'already inverted by ReadData (1023 - ADC); no additional inversion',
+             'cathode':'already inverted by TPC_ReadData (1023 - ADC); no additional inversion',
              'channels':{}}
     for g in range(96):
         h=acc.get(g);expected=int(acc.count(g))*info[0][0]
