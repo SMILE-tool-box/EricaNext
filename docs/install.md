@@ -28,8 +28,7 @@ cd EricaNext
 
 ## 2. 環境を確認する
 
-使う Python と ROOT・ANLNext の環境を有効にしたあと、まず確認します。
-`~/opt/setup_ericanext.sh` は開発者の環境の例で、このリポジトリには入っていません。各自の ROOT・ANLNext の設定スクリプトを使ってください。
+ROOT と ANLNext の環境(各自の設定スクリプト)を有効にしたあと、まず確認します。
 
 ```bash
 # ビルドの前: ツール、Python の開発ヘッダー、ANLNext の import
@@ -57,9 +56,12 @@ python3 scripts/env/check_environment.py --mode all \
 ## 3. EricaNext をビルドする
 
 ```bash
-export ANLNEXT_INSTALL=<ANLNext のインストール先>      # setup_ericanext.sh を読んだなら不要
+export ANLNEXT_INSTALL=<ANLNext のインストール先>
 bash scripts/env/build_ericanext.sh
 ```
+
+`ANLNEXT_INSTALL` は、ANLNext をインストールしたディレクトリ(`include/anlnext/` と `lib/` がある場所)です。
+ANLNext の環境の設定スクリプトがすでにこの変数を設定しているなら、1 行目は要りません(`echo $ANLNEXT_INSTALL` で確かめられます)。
 
 `build/` でビルドし、リポジトリの `install/` に入れます(`/usr/local` には入れないので `sudo` は要りません)。
 `run_script/run_chain.py` は `install/lib/python` の `EricaPy` を自分で読み込むので、`PYTHONPATH` を設定しなくても動きます。
