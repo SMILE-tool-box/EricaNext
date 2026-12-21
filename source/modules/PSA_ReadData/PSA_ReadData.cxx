@@ -52,10 +52,25 @@ void PSA_ReadData::ScanDir(const std::string& dir){
     for(const auto& e : fs::directory_iterator(dir))  add(e);
 }
 
-// found_ -> files_ (per board, sorted by number)
-void PSA_ReadData::CollectFiles(){
+// found_ -> files_ (per board, sorted by number). The numbers must be 00000, 00001, ... without a gap:
+// before, a missing file was skipped without a word and its frames were lost.
+bool PSA_ReadData::CollectFiles(){
+  bool ok = true;
   for(auto& [board, numbers] : found_){
     if((int)files_.size() <= board)  files_.resize(board + 1);
+    int expect = 0;
+    for(auto& [number, f] : numbers){
+      if(number != expect){
+        char missing[16];
+        snprintf(missing, sizeof(missing), "%05d", expect);
+        std::cerr << "PSA_ReadData: ERROR: " << PSA_Board::Name(board) << "_" << missing
+                  << ".dat is missing, but " << PSA_Board::Name(board) << " has files with larger numbers ("
+                  << f.first << ")" << std::endl;
+        ok = false;
+        break;
+      }
+      expect++;
+    }
     for(auto& [number, f] : numbers){
       files_[board].push_back(f.first);
       if(f.second){
@@ -64,6 +79,7 @@ void PSA_ReadData::CollectFiles(){
       }
     }
   }
+  return ok;
 }
 
 int PSA_ReadData::Index(int id) const {
@@ -78,7 +94,7 @@ ANLStatus PSA_ReadData::mod_initialize(){
   }else{
   ScanDir(data_dir_);
   for(const auto& d : extra_data_dirs_)  ScanDir(d);
-  CollectFiles();
+  if(!CollectFiles())  return AS_CRITICAL_ERROR_TO_FINALIZE;
   for(int id=0; id<(int)files_.size(); id++){
     if(files_[id].empty())  continue;
     boards_.push_back(new PSA_Board(id, files_[id]));

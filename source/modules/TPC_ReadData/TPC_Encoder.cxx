@@ -154,7 +154,14 @@ void TPC_Encoder::Unread(unsigned word){
 unsigned TPC_Encoder::ReadData(int& flag){
   flag = 0;
   char data[4] = {0, 0, 0, 0};
-  for(int i=0; i<4; i++){
+  int i = 0;
+  if(unread_.empty() && !io_error_ && !ended_){
+    // usual case: the whole word in this file, one read. At the end of a file (or on an
+    // error) read() stops early; ReadByte reads the rest and handles the file change.
+    raw.read(data, 4);
+    i = (int)raw.gcount();
+  }
+  for(; i<4; i++){
     flag = ReadByte(data[i]);
     if(flag)  break;
   }
@@ -193,11 +200,18 @@ int TPC_Encoder::OpenNext(){
     std::cout << next << std::endl;
     return 0;
   }
+  // symlink_status: a link to a missing file is an unreadable file, not the end
+  namespace fs = std::filesystem;
   std::error_code ec;
-  const bool exists = std::filesystem::exists(next, ec);
-  if(!exists && !ec){ ended_ = true; return 2; }   // normal end of the run
-  std::cerr << "TPC_Encoder: ERROR: cannot open " << next
-            << (ec ? " (" + ec.message() + ")" : std::string(" (it exists; permission?)")) << std::endl;
+  const fs::file_status st = fs::symlink_status(next, ec);
+  if(st.type() == fs::file_type::not_found)  ec.clear();   // libstdc++ sets ec (ENOENT) for a missing file too
+  const bool exists = fs::exists(st);
+  if(!exists && !ec && N_file > last_file_){ ended_ = true; return 2; }   // normal end of the run
+  std::string why;
+  if(ec)            why = " (" + ec.message() + ")";
+  else if(!exists)  why = " (it was there when the run started)";
+  else              why = " (it exists; permission, or a link to a missing file?)";
+  std::cerr << "TPC_Encoder: ERROR: cannot open " << next << why << std::endl;
   io_error_ = true;
   return 3;
 }

@@ -105,12 +105,14 @@ public:
   ANLStatus         ScanFiles();
   bool              FileExists(std::string);
   std::string       FindDir(const std::string&);   // first of data_dir, extra_data_dirs with the file; "" if none
+  bool              CheckFileNumbers(const std::string& dir, const std::string& prefix, int& last);
+  int               scan_errors_ = 0;   // problems found in the file lists by Scan_Encoder
   
   std::vector<int>  N_anode, N_cathode, N_HA2p;
   std::vector<unsigned> Event_ID;
   unsigned          event_id = 0;
   
-  TPC_Encoder     **Anode, **Cathode;
+  TPC_Encoder     **Anode = nullptr, **Cathode = nullptr;   // not made with root_file (ROOT input)
   // Per-event working histograms for reconstruction; never written to the output file.
   mutable TH2C     *Track_A, *Track_C;
   int               min_a, max_a, min_c, max_c;

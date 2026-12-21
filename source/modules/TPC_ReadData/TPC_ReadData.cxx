@@ -140,8 +140,9 @@ ANLStatus TPC_ReadData::mod_analyze(){
 
 ANLStatus TPC_ReadData::mod_finalize(){
   int n_io_error = 0;
-  for(unsigned i=0; i<N_anode.size(); i++)    if(Anode[i]->IOError())    n_io_error++;
-  for(unsigned i=0; i<N_cathode.size(); i++)  if(Cathode[i]->IOError())  n_io_error++;
+  // Anode / Cathode are not made when reading a raw ROOT (root_file)
+  if(Anode)    for(unsigned i=0; i<N_anode.size(); i++)    if(Anode[i]->IOError())    n_io_error++;
+  if(Cathode)  for(unsigned i=0; i<N_cathode.size(); i++)  if(Cathode[i]->IOError())  n_io_error++;
   if(n_io_error)
     std::cerr << "TPC_ReadData: ERROR: " << n_io_error << " boards had unreadable input; the output is incomplete" << std::endl;
   if(root_unreadable_)
