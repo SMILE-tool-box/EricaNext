@@ -56,6 +56,7 @@ class PSA_Board {
   long     NFrames()  const { return n_frames_; }
   long     NSkipped() const { return n_skipped_; }   // bytes skipped while looking for a header
   long     NResets()  const { return epoch_; }
+  int      NIOErrors() const { return n_io_errors_; }   // files that could not be read
   const std::vector<std::string>& Files() const { return files_; }
 
  private:
@@ -81,6 +82,7 @@ class PSA_Board {
   unsigned short adc_[N_CH][N_SAMPLE][N_SIG];
   bool satu_h_[N_CH], satu_l_[N_CH];
   long n_frames_ = 0, n_skipped_ = 0;
+  int n_io_errors_ = 0;
 };
 
 #endif

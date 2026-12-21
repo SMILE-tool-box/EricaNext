@@ -68,6 +68,8 @@ ANLStatus TPC_ReadData::mod_analyze(){
 	if(!loop_flag || (max_id!=Event_ID[i+offset])){
 	  unsigned id;
 	  int flag = Anode[i]->GetEventID(id);
+	  if(flag == 3)
+	    return AS_CRITICAL_ERROR_TO_FINALIZE;   // input not readable: not the end of the run
 	  if(flag)
 	    return AS_QUIT_ALL;
 	  Event_ID[i+offset] = id;
@@ -82,6 +84,8 @@ ANLStatus TPC_ReadData::mod_analyze(){
 	if(!loop_flag || (max_id!=Event_ID[i+offset])){
 	  unsigned id;
 	  int flag = Cathode[i]->GetEventID(id);
+	  if(flag == 3)
+	    return AS_CRITICAL_ERROR_TO_FINALIZE;   // input not readable: not the end of the run
 	  if(flag)
 	    return AS_QUIT_ALL;
 	  Event_ID[i+offset] = id;
@@ -135,6 +139,11 @@ ANLStatus TPC_ReadData::mod_analyze(){
 }
 
 ANLStatus TPC_ReadData::mod_finalize(){
+  int n_io_error = 0;
+  for(unsigned i=0; i<N_anode.size(); i++)    if(Anode[i]->IOError())    n_io_error++;
+  for(unsigned i=0; i<N_cathode.size(); i++)  if(Cathode[i]->IOError())  n_io_error++;
+  if(n_io_error)
+    std::cerr << "TPC_ReadData: ERROR: " << n_io_error << " boards had unreadable input; the output is incomplete" << std::endl;
   if(root_unreadable_)
     std::cerr << "TPC_ReadData: WARNING: " << root_unreadable_ << " unreadable rows of " << root_file_
               << " were skipped (broken baskets in the file; check it with scripts/check/check_root_holes.py)" << std::endl;
@@ -145,7 +154,7 @@ ANLStatus TPC_ReadData::mod_finalize(){
     delete [] SM2p_HA;
   }
 
-  return AS_OK;
+  return AS_OK;   // (a plain AS_ERROR here would be ignored by ANLNext; mod_analyze already stopped the run)
 }
 
 

@@ -7,7 +7,7 @@ int TPC_Encoder::GetEventID(unsigned& eid){
   do{
     header = ReadData(flag, header);
     if(flag)
-      return 2;
+      return flag;
   }while(header!=0xeb901964);
   unsigned N_trg = ReadData(flag);
   unsigned N_time = ReadData(flag);
@@ -15,7 +15,10 @@ int TPC_Encoder::GetEventID(unsigned& eid){
 
   unsigned check = ReadData(flag);
   if(check != 0x75504943){
-    raw.seekg(-4, std::ios::cur);
+    // not the end marker: it is the first FADC word, read it again. Unread() rather than
+    // seekg(-4): the word may straddle two files, and seekg cannot go back into the last one
+    // (seekg failed, and the rest of the run was dropped as if it had ended).
+    Unread(check);
     for(int i=0; i<512; i++){
       unsigned fadc0 = ReadData(flag);
       unsigned fadc1 = ReadData(flag);
@@ -64,6 +67,8 @@ int TPC_Encoder::GetEventID(unsigned& eid){
 	track.push_back(trk[ch]);
     }
   }
+  if(io_error_)  return 3;   // the reads above do not check flag; do not use a half-read event
+  if(ended_)     return 2;   // the last file ended inside this event (normal end, as before)
    m_N_time = N_time;
   
   if(ntime_flag)
@@ -95,6 +100,11 @@ int TPC_Encoder::Init(){
   raw.open(first);
   if(raw)
     std::cout << first << std::endl;
+  else{
+    std::cerr << "TPC_Encoder: ERROR: cannot open " << first << std::endl;
+    io_error_ = true;
+    return 3;
+  }
 
   bool flag=0;
   int check=0;
@@ -111,30 +121,42 @@ int TPC_Encoder::Init(){
               << " and the files after it" << std::endl;
     return check;
   }
-  raw.seekg(-4, std::ios::cur);
+  Unread(header);   // GetEventID reads the header again (see GetEventID for why not seekg)
 
   return check;
+}
+
+// One byte of the board's file sequence, going on to the next file at the end of a file.
+// Returns 0, 2 at the normal end of the sequence, 3 on an I/O error (see OpenNext).
+int TPC_Encoder::ReadByte(char& c){
+  if(!unread_.empty()){
+    c = unread_.back();
+    unread_.pop_back();
+    return 0;
+  }
+  if(io_error_)  return 3;   // reported once already
+  if(ended_)     return 2;   // after the normal end raw is closed: not an I/O error
+  // !raw, not raw.eof(): a stream that failed to open (or was left in a failed
+  // state) never sets eofbit, and the caller would loop on garbage forever.
+  while(!raw.read(&c, 1)){
+    int flag = OpenNext();
+    if(flag)  return flag;
+  }
+  return 0;
+}
+
+// Push a word back; ReadByte returns its 4 bytes (most significant first) before reading the file.
+void TPC_Encoder::Unread(unsigned word){
+  for(int i=0; i<4; i++)
+    unread_.push_back((char)((word >> (8*i)) & 0xff));
 }
 
 unsigned TPC_Encoder::ReadData(int& flag){
   flag = 0;
   char data[4] = {0, 0, 0, 0};
   for(int i=0; i<4; i++){
-    raw.read(&data[i], 1);
-    // !raw, not raw.eof(): a stream that failed to open (or was left in a failed
-    // state) never sets eofbit, and the caller would loop on garbage forever.
-    if(!raw){
-      raw.close();
-      raw.clear();
-      raw.open(FileName(1));
-      if(raw)
-	std::cout << FileName() << std::endl;
-      else{
-	flag = 2;
-	break;
-      }
-      raw.read(&data[i], 1);
-    }
+    flag = ReadByte(data[i]);
+    if(flag)  break;
   }
 
   unsigned val
@@ -144,25 +166,41 @@ unsigned TPC_Encoder::ReadData(int& flag){
 }
 
 unsigned TPC_Encoder::ReadData(int& flag, unsigned initial){
-  flag = 0;
-
   char data = 0;
-  raw.read(&data, 1);
-  if(!raw){   // see ReadData(int&)
-    raw.close();
-    raw.clear();
-    raw.open(FileName(1));
-    if(raw)
-      std::cout << FileName() << std::endl;
-    else
-      flag = 2;
-    raw.read(&data, 1);
-  }
+  flag = ReadByte(data);
 
   unsigned val = (initial & 0xffffff) << 8 | (data & 0xff);
   return val;
 }
 
+
+// Called when a read failed. Returns 0 when the next file is open, 2 at the normal end
+// of the file sequence (the next file does not exist), 3 on an I/O error. Before this,
+// an unreadable file (e.g. mode 000 on the NAS) looked the same as the end of the run:
+// the board stopped, TPC_ReadData quit the event loop and the run ended with exit code 0.
+int TPC_Encoder::OpenNext(){
+  if(!raw.eof()){
+    // failbit/badbit without eofbit: the read itself failed (EIO on a network mount, ...)
+    std::cerr << "TPC_Encoder: ERROR: read failed in the middle of " << FileName(0) << std::endl;
+    io_error_ = true;
+    return 3;
+  }
+  raw.close();
+  raw.clear();
+  const std::string next = FileName(1);
+  raw.open(next);
+  if(raw){
+    std::cout << next << std::endl;
+    return 0;
+  }
+  std::error_code ec;
+  const bool exists = std::filesystem::exists(next, ec);
+  if(!exists && !ec){ ended_ = true; return 2; }   // normal end of the run
+  std::cerr << "TPC_Encoder: ERROR: cannot open " << next
+            << (ec ? " (" + ec.message() + ")" : std::string(" (it exists; permission?)")) << std::endl;
+  io_error_ = true;
+  return 3;
+}
 
 TPC_Encoder::TPC_Encoder(std::string d_name, bool flag, int b_id, bool reverse, bool ntime){
   dir = d_name;

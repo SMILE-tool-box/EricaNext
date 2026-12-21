@@ -129,6 +129,10 @@ ANLStatus PSA_ReadData::mod_analyze(){
     consumed_[i] = false;
     present_[i] = false;
   }
+  // A file that could not be read is not the end of the run. ANLNext ignores a plain
+  // AS_ERROR (also from mod_finalize), so stop here as TPC_ReadData does.
+  for(auto* b : boards_)
+    if(b->NIOErrors())  return AS_CRITICAL_ERROR_TO_FINALIZE;
 
   if(sync_){
     // follow TPC_ReadData: skip frames of earlier triggers, keep frames of later ones
@@ -137,6 +141,10 @@ ANLStatus PSA_ReadData::mod_analyze(){
       PSA_Board* b = boards_[i];
       while(!b->End() && b->Trig() < id)  b->Next();
     }
+    // the loop above may load files too; check again, because when TPC_ReadData ends
+    // on its next event this mod_analyze is not called again
+    for(auto* b : boards_)
+      if(b->NIOErrors())  return AS_CRITICAL_ERROR_TO_FINALIZE;
     trig_ = id;
     epoch_ = 0;
   }
@@ -170,7 +178,9 @@ ANLStatus PSA_ReadData::mod_analyze(){
 }
 
 ANLStatus PSA_ReadData::mod_finalize(){
+  int n_io_errors = 0;
   for(auto* b : boards_){
+    n_io_errors += b->NIOErrors();
     std::cout << "PSA_ReadData: " << PSA_Board::Name(b->ID()) << ": " << b->NFrames() << " frames";
     if(b->NSkipped())  std::cout << ", " << b->NSkipped() << " bytes skipped";
     if(b->NResets())   std::cout << ", trig went back " << b->NResets() << " times";
@@ -183,6 +193,9 @@ ANLStatus PSA_ReadData::mod_finalize(){
               << " were skipped (broken baskets in the file; check it with scripts/check/check_root_holes.py)" << std::endl;
   if(n_tmp_files_)
     std::cout << "PSA_ReadData: " << n_tmp_files_ << " .dat.tmp files were read" << std::endl;
+  if(n_io_errors){
+    std::cerr << "PSA_ReadData: ERROR: " << n_io_errors << " input files could not be read; the output is incomplete" << std::endl;
+  }
   return AS_OK;
 }
 

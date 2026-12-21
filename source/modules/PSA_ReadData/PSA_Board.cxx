@@ -47,18 +47,34 @@ int PSA_Board::NHit() const {
 }
 
 // Append the next file to what is left of the buffer (a frame may continue into the next file).
+// A file that cannot be opened or read ends this board's data (returns false) and is counted
+// in NIOErrors(); PSA_ReadData then stops the run. Nothing after it is appended, so no frame is
+// made of the end of one file and a later one.
 bool PSA_Board::LoadNextFile(){
+  if(n_io_errors_)  return false;
   if(ifile_ >= files_.size())  return false;
-  std::ifstream in(files_[ifile_], std::ios::binary);
+  const std::string& file = files_[ifile_++];
+  std::ifstream in(file, std::ios::binary);
   if(!in){
-    std::cerr << "PSA_Board: cannot open " << files_[ifile_] << std::endl;
-    ifile_++;
-    return LoadNextFile();
+    std::cerr << "PSA_Board: ERROR: cannot open " << file << std::endl;
+    n_io_errors_++;
+    return false;
   }
-  std::cout << files_[ifile_] << std::endl;
-  ifile_++;
+  std::cout << file << std::endl;
   std::vector<unsigned char> rest(buf_.begin() + pos_, buf_.end());
-  rest.insert(rest.end(), std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+  // libstdc++ throws from istreambuf_iterator on a read error (EIO), whatever the
+  // exception mask is; before this the run ended with std::terminate (exit 134)
+  bool read_error = false;
+  try{
+    rest.insert(rest.end(), std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+  }catch(const std::ios_base::failure&){
+    read_error = true;
+  }
+  if(read_error || in.bad()){
+    std::cerr << "PSA_Board: ERROR: read failed in the middle of " << file << std::endl;
+    n_io_errors_++;
+    return false;
+  }
   buf_.swap(rest);
   pos_ = 0;
   return true;
@@ -124,7 +140,8 @@ bool PSA_Board::Next(){
     return false;
   }
   size_t len = 0;
-  if(!FindFrame(len)){
+  // after an I/O error do not use the frame found in what was left of the buffer either
+  if(!FindFrame(len) || n_io_errors_){
     end_ = true;
     return false;
   }
