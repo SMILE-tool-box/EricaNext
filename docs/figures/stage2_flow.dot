@@ -1,0 +1,59 @@
+// Stage 2 of the SMILE-3 analysis: raw ROOT -> integration, calibration, reconstruction (config/stage2/smile3_reconstruct.json).
+// Three lanes (TPC energy, TPC track, PSA; the optional TPC_ElectronDirectionPCA is not drawn) that meet at Reconstruct. Calibration files (gray) and output trees (green)
+// are written inside the boxes of the modules that read / write them.
+// Regenerate the PNG:  dot -Tpng -Gdpi=150 docs/figures/stage2_flow.dot -o docs/figures/stage2_flow.png
+digraph stage2 {
+  graph [rankdir=TB, bgcolor="white", fontname="Noto Sans CJK JP", nodesep=0.35, ranksep=0.45, pad=0.3, newrank=true,
+         label="第2段階: raw ROOT → 積分・較正・再構成（config/stage2/smile3_reconstruct）", labelloc=t, fontsize=17];
+  node  [fontname="Noto Sans CJK JP", fontsize=13, shape=box, style="rounded,filled", penwidth=1.4, margin="0.18,0.08", width=3.1];
+  edge  [fontname="Noto Sans CJK JP", fontsize=12, penwidth=1.6, color="#444444", fontcolor="#333333", arrowsize=0.8];
+
+  root [shape=cylinder, fillcolor="#eeeeee", color="#777777", width=4,
+        label=<<b>raw ROOT</b><br/><font point-size="11">第1段階の出力（--root-input）</font>>];
+
+  rd  [group=tpc_e, fillcolor="#dbe9f8", color="#4a78b0", width=5.4,
+       label=<<b>TPC_ReadData</b><br/><font point-size="11">TPC のヒットと FADC の波形を読み戻す</font>>];
+  prd [group=psa, fillcolor="#dbe9f8", color="#4a78b0",
+       label=<<b>PSA_ReadData</b><br/><font point-size="11">MPPC の波形を読み戻す<br/>（TPC_ReadData と同じトリガー）</font>>];
+
+  subgraph cluster_e {
+    label="TPC: エネルギー"; labeljust=l; fontsize=13; style="rounded"; color="#3b8f7d"; fontcolor="#3b8f7d"; bgcolor="#f5fbf9";
+    cf [group=tpc_e, fillcolor="#dff2ee", color="#3b8f7d",
+        label=<<b>TPC_CalcFADC</b><br/><font point-size="11">波形を積分して電荷</font>>];
+    tc [group=tpc_e, fillcolor="#dff2ee", color="#3b8f7d",
+        label=<<b>TPC_Calibration</b><br/><font point-size="11">同時計数と電荷 → エネルギー Ke</font><br/><font point-size="10" color="#777777">較正: gain_map.dat、tpc_energy_correction.dat</font>>];
+  }
+  subgraph cluster_t {
+    label="TPC: 飛跡"; labeljust=l; fontsize=13; style="rounded"; color="#3b8f7d"; fontcolor="#3b8f7d"; bgcolor="#f5fbf9";
+    tot [group=tpc_t, fillcolor="#dff2ee", color="#3b8f7d",
+         label=<<b>TPC_TOT_Skewness</b><br/><font point-size="11">飛跡の点群 → 散乱点 Pe、<br/>電子の向き Ve、飛程 Len</font><br/><font point-size="10" color="#777777">較正: drift_velocity.dat</font><br/><font point-size="10" color="#2f7d2a">出力: TOT_Skewness/tot_skewness</font>>];
+  }
+  subgraph cluster_p {
+    label="PSA（シンチレータ）"; labeljust=l; fontsize=13; style="rounded"; color="#8a5bb5"; fontcolor="#8a5bb5"; bgcolor="#faf7fd";
+    pcf  [group=psa, fillcolor="#ece3f5", color="#8a5bb5",
+          label=<<b>PSA_CalcFADC</b><br/><font point-size="11">ペデスタル、積分（hg, lg）、温度</font><br/><font point-size="10" color="#777777">較正: psa_param.csv</font>>];
+    pcg  [group=psa, fillcolor="#ece3f5", color="#8a5bb5",
+          label=<<b>PSA_CenterGravity</b><br/><font point-size="11">4 隅の重心 x, y</font>>];
+    pcal [group=psa, fillcolor="#ece3f5", color="#8a5bb5",
+          label=<<b>PSA_Calibration</b><br/><font point-size="11">ピクセル (n, m)、エネルギー</font><br/><font point-size="10" color="#777777">較正: position_haNN.csv、energy_haNN.csv</font><br/><font point-size="10" color="#2f7d2a">出力（PSA_TreeWriter）: PSA_TreeWriter/psa</font>>];
+    pev  [group=psa, fillcolor="#ece3f5", color="#8a5bb5",
+          label=<<b>PSA_Event</b><br/><font point-size="11">吸収点 Pg、1 ヒットの判定</font><br/><font point-size="10" color="#777777">較正: geometry.csv</font>>];
+  }
+
+  rec [fillcolor="#fff3c4", color="#b08a1e", width=7.5,
+       label=<<b>Reconstruct</b><br/><font point-size="11">PSA が 1 ヒット、かつ TPC のエネルギーが有効な事象 → E0 = Eg + Ke、散乱角、入射方向<br/>（source_position を書けば ARM・SPD）</font><br/><font point-size="10" color="#2f7d2a">出力: Reconstruct/single_hit</font>>];
+
+  { rank=same; rd; prd; }
+  { rank=same; cf; tot; pcf; }
+
+  root -> rd;
+  root -> prd;
+  rd -> cf;
+  rd -> tot;
+  cf -> tc;
+  prd -> pcf -> pcg -> pcal -> pev;
+
+  tc  -> rec [label=" Ke"];
+  tot -> rec [label=" Pe, Ve, Len"];
+  pev -> rec [label=" Eg, Pg"];
+}

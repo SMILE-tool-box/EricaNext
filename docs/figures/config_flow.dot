@@ -1,0 +1,25 @@
+// How run_chain.py builds the analysis chain from a config file.
+// Regenerate the PNG:  dot -Tpng -Gdpi=150 docs/figures/config_flow.dot -o docs/figures/config_flow.png
+digraph config_flow {
+  graph [rankdir=LR, bgcolor="white", fontname="Noto Sans CJK JP", nodesep=0.5, ranksep=0.55, pad=0.3,
+         label="設定ファイルからチェーンを組む", labelloc=t, fontsize=17];
+  node  [fontname="Noto Sans CJK JP", fontsize=13, shape=box, style="rounded,filled", penwidth=1.4, margin="0.22,0.12"];
+  edge  [fontname="Noto Sans CJK JP", fontsize=11, penwidth=1.6, color="#444444", fontcolor="#333333", arrowsize=0.8];
+
+  cfg [shape=note, style="filled", fillcolor="#eeeeee", color="#777777",
+       label=<<b>設定ファイル</b><br/><font point-size="11">config/stage1/、stage2/ の &lt;名前&gt;.json<br/>chain: モジュールの順番<br/>parameters: パラメータ（_doc, _units）</font>>];
+  ec  [fillcolor="#dbe9f8", color="#4a78b0",
+       label=<<b>config/ericanext_config.py</b><br/><font point-size="11">名前から設定ファイルを探す<br/>{repo}、{data_root} などを置き換える<br/>_ で始まるキーを捨てる</font>>];
+  cli [shape=plaintext, style="", fontsize=11,
+       label=<<table border="1" cellborder="0" cellpadding="4" color="#999999" bgcolor="#fafafa"><tr><td><b>コマンドラインの引数</b></td></tr><tr><td align="left">--data-dir、--extra-data-dir<br/>--root-input、--first-entry、-n<br/>--set モジュール.パラメータ=値</td></tr></table>>];
+  run [fillcolor="#fde7cf", color="#c0782c",
+       label=<<b>run_script/run_chain.py</b><br/><font point-size="11">設定に引数を重ねて<br/>モジュールを並べる</font>>];
+  ch  [fillcolor="#fff3c4", color="#b08a1e",
+       label=<<b>ANLNext の AnalysisChain</b><br/><font point-size="11">SaveFile → chain の順に<br/>モジュールを動かす</font>>];
+  out [shape=cylinder, fillcolor="#dcefd9", color="#4f9a4a",
+       label=<<b>出力の ROOT ファイル</b><br/><font point-size="11">-o で指定<br/>（成功したときだけ残す）</font>>];
+
+  cfg -> ec -> run -> ch -> out;
+  cli -> run [style=dashed, xlabel="上書き　"];
+  { rank=same; run; cli; }
+}
