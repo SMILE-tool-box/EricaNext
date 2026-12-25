@@ -52,10 +52,25 @@ void PSA_ReadData::ScanDir(const std::string& dir){
     for(const auto& e : fs::directory_iterator(dir))  add(e);
 }
 
-// found_ -> files_ (per board, sorted by number)
-void PSA_ReadData::CollectFiles(){
+// found_ -> files_ (per board, sorted by number). The numbers must be 00000, 00001, ... without a gap:
+// before, a missing file was skipped without a word and its frames were lost.
+bool PSA_ReadData::CollectFiles(){
+  bool ok = true;
   for(auto& [board, numbers] : found_){
     if((int)files_.size() <= board)  files_.resize(board + 1);
+    int expect = 0;
+    for(auto& [number, f] : numbers){
+      if(number != expect){
+        char missing[16];
+        snprintf(missing, sizeof(missing), "%05d", expect);
+        std::cerr << "PSA_ReadData: ERROR: " << PSA_Board::Name(board) << "_" << missing
+                  << ".dat is missing, but " << PSA_Board::Name(board) << " has files with larger numbers ("
+                  << f.first << ")" << std::endl;
+        ok = false;
+        break;
+      }
+      expect++;
+    }
     for(auto& [number, f] : numbers){
       files_[board].push_back(f.first);
       if(f.second){
@@ -64,6 +79,7 @@ void PSA_ReadData::CollectFiles(){
       }
     }
   }
+  return ok;
 }
 
 int PSA_ReadData::Index(int id) const {
@@ -78,7 +94,7 @@ ANLStatus PSA_ReadData::mod_initialize(){
   }else{
   ScanDir(data_dir_);
   for(const auto& d : extra_data_dirs_)  ScanDir(d);
-  CollectFiles();
+  if(!CollectFiles())  return AS_CRITICAL_ERROR_TO_FINALIZE;
   for(int id=0; id<(int)files_.size(); id++){
     if(files_[id].empty())  continue;
     boards_.push_back(new PSA_Board(id, files_[id]));
@@ -129,6 +145,10 @@ ANLStatus PSA_ReadData::mod_analyze(){
     consumed_[i] = false;
     present_[i] = false;
   }
+  // A file that could not be read is not the end of the run. ANLNext ignores a plain
+  // AS_ERROR (also from mod_finalize), so stop here as TPC_ReadData does.
+  for(auto* b : boards_)
+    if(b->NIOErrors())  return AS_CRITICAL_ERROR_TO_FINALIZE;
 
   if(sync_){
     // follow TPC_ReadData: skip frames of earlier triggers, keep frames of later ones
@@ -137,6 +157,10 @@ ANLStatus PSA_ReadData::mod_analyze(){
       PSA_Board* b = boards_[i];
       while(!b->End() && b->Trig() < id)  b->Next();
     }
+    // the loop above may load files too; check again, because when TPC_ReadData ends
+    // on its next event this mod_analyze is not called again
+    for(auto* b : boards_)
+      if(b->NIOErrors())  return AS_CRITICAL_ERROR_TO_FINALIZE;
     trig_ = id;
     epoch_ = 0;
   }
@@ -170,7 +194,9 @@ ANLStatus PSA_ReadData::mod_analyze(){
 }
 
 ANLStatus PSA_ReadData::mod_finalize(){
+  int n_io_errors = 0;
   for(auto* b : boards_){
+    n_io_errors += b->NIOErrors();
     std::cout << "PSA_ReadData: " << PSA_Board::Name(b->ID()) << ": " << b->NFrames() << " frames";
     if(b->NSkipped())  std::cout << ", " << b->NSkipped() << " bytes skipped";
     if(b->NResets())   std::cout << ", trig went back " << b->NResets() << " times";
@@ -183,6 +209,9 @@ ANLStatus PSA_ReadData::mod_finalize(){
               << " were skipped (broken baskets in the file; check it with scripts/check/check_root_holes.py)" << std::endl;
   if(n_tmp_files_)
     std::cout << "PSA_ReadData: " << n_tmp_files_ << " .dat.tmp files were read" << std::endl;
+  if(n_io_errors){
+    std::cerr << "PSA_ReadData: ERROR: " << n_io_errors << " input files could not be read; the output is incomplete" << std::endl;
+  }
   return AS_OK;
 }
 

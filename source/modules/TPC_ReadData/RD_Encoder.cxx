@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <regex>
 #include "TPC_ReadData.h"
 
 void TPC_ReadData::Scan_Encoder(){
@@ -17,17 +18,55 @@ void TPC_ReadData::Scan_Encoder(){
       DirCathode.push_back(dir);
     }
   }
+  // a board with files but without its first file would not be read at all
+  std::vector<std::string> dirs{DataDir};
+  dirs.insert(dirs.end(), ExtraDataDirs.begin(), ExtraDataDirs.end());
+  static const std::regex re("tpc_enc_([ac])(\\d{2})_\\d{5}\\.raw");
+  for(const auto& d : dirs){
+    std::error_code ec;
+    for(const auto& e : std::filesystem::directory_iterator(d, ec)){
+      std::smatch m;
+      const std::string name = e.path().filename().string();
+      if(!std::regex_match(name, m, re))  continue;
+      const std::vector<int>& found = (m[1] == "a") ? N_anode : N_cathode;
+      const int board = std::stoi(m[2]);
+      if(std::find(found.begin(), found.end(), board) != found.end())  continue;
+      const std::string first = "tpc_enc_" + m[1].str() + m[2].str() + "_00000.raw";
+      bool has_first = false;
+      for(const auto& d2 : dirs)
+        if(std::filesystem::exists(d2 + "/" + first))  has_first = true;   // (an empty one is skipped with a warning)
+      if(!has_first){
+        std::cerr << "TPC_ReadData: ERROR: " << e.path().string() << " is there, but " << first
+                  << " is not; this board cannot be read" << std::endl;
+        scan_errors_++;
+        break;
+      }
+    }
+  }
+
   if(N_anode.size()){
     define_evs("Anode_Data");
     Anode = new TPC_Encoder* [N_anode.size()];
-    for(unsigned i=0; i<N_anode.size(); i++)
+    for(unsigned i=0; i<N_anode.size(); i++){
       Anode[i] = new TPC_Encoder(DirAnode[i], 0, N_anode[i], Reverse, UseNtime);
+      char prefix[32];
+      snprintf(prefix, sizeof(prefix), "tpc_enc_a%02d", N_anode[i]);
+      int last = 0;
+      if(!CheckFileNumbers(DirAnode[i], prefix, last))  scan_errors_++;
+      Anode[i]->SetLastFile(last);
+    }
   }
   if(N_cathode.size()){
     define_evs("Cathode_Data");
     Cathode = new TPC_Encoder* [N_cathode.size()];
-    for(unsigned i=0; i<N_cathode.size(); i++)
+    for(unsigned i=0; i<N_cathode.size(); i++){
       Cathode[i] = new TPC_Encoder(DirCathode[i], 1, N_cathode[i], Reverse, UseNtime);
+      char prefix[32];
+      snprintf(prefix, sizeof(prefix), "tpc_enc_c%02d", N_cathode[i]);
+      int last = 0;
+      if(!CheckFileNumbers(DirCathode[i], prefix, last))  scan_errors_++;
+      Cathode[i]->SetLastFile(last);
+    }
   }
 }
 
