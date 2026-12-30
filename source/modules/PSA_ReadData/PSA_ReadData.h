@@ -72,6 +72,7 @@ class PSA_ReadData : public BasicModule {
   std::vector<unsigned short> *root_temp_=nullptr,*root_adc_=nullptr;
   ANLStatus InitializeROOT();
   ANLStatus ReadROOT();
+  void CloseROOTInput();
   void ScanDir(const std::string& dir);
   bool CollectFiles();   // false: a board misses a file in the middle of its numbers
 

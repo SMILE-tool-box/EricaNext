@@ -1,11 +1,29 @@
 #include "TPC_ReadData.h"
+#include <TDirectory.h>
 #include <algorithm>
 #include <iostream>
 #include <set>
 #include <stdexcept>
 
+void TPC_ReadData::CloseROOTInput(){
+  if(root_tree_){
+    root_tree_->ResetBranchAddresses();
+    root_tree_ = nullptr;
+  }
+  root_at_ = root_ct_ = nullptr;
+  root_as_ = root_ac_ = root_cs_ = root_cc_ = nullptr;
+  root_ab_ = root_ar_ = root_cb_ = root_cr_ = nullptr;
+  root_ch_ = root_wave_ = nullptr;
+  if(root_input_){
+    if(root_input_->IsOpen()) root_input_->Close();
+    root_input_.reset();
+  }
+}
+
 ANLStatus TPC_ReadData::InitializeROOT(){
   try {
+    CloseROOTInput();
+    TDirectory::TContext saved_directory;
     root_input_.reset(TFile::Open(root_file_.c_str(), "READ"));
     if(!root_input_ || root_input_->IsZombie()) throw std::runtime_error("cannot open ROOT input");
     auto* info=dynamic_cast<TTree*>(root_input_->Get("TPC_RawTreeWriter/run_info"));
@@ -17,18 +35,21 @@ ANLStatus TPC_ReadData::InitializeROOT(){
     if(root_input_->Get("TPC_RawTreeWriter/raw") && root_input_->Get("RawTreeWriter_sm3/raw"))
       throw std::runtime_error("ambiguous input: both new and legacy TPC trees exist");
     if(!info || !root_tree_ || info->GetEntries()!=1) throw std::runtime_error("missing raw/run_info");
-    std::vector<int> *a=nullptr,*c=nullptr; int n=0, version=0; double threshold=0;
-    auto bindInfo=[&](const char* name, auto* address){
-      if(info->SetBranchAddress(name,address)<0) throw std::runtime_error(std::string("invalid run_info branch: ")+name);
-    };
-    bindInfo("anode_ids",&a);bindInfo("cathode_ids",&c);
-    bindInfo("n_fadc_clk",&n);
-    if(info->GetBranch("schema_version")) bindInfo("schema_version",&version);
-    else bindInfo("save_threshold",&threshold);
-    if(info->GetEntry(0)<=0 || !a || !c || n!=512 || threshold!=0 || (info->GetBranch("schema_version") && version!=2))
-      throw std::runtime_error("reconstruction requires complete raw waveforms (schema 2 or unfiltered legacy ROOT)");
-    N_anode=*a;N_cathode=*c;
-    info->ResetBranchAddresses(); delete a;delete c;
+    {
+      std::vector<int> a_buf, c_buf;
+      std::vector<int> *a=&a_buf,*c=&c_buf; int n=0, version=0; double threshold=0;
+      struct ResetInfoGuard { TTree* tree; ~ResetInfoGuard() { if(tree) tree->ResetBranchAddresses(); } } guard{info};
+      auto bindInfo=[&](const char* name, auto* address){
+        if(info->SetBranchAddress(name,address)<0) throw std::runtime_error(std::string("invalid run_info branch: ")+name);
+      };
+      bindInfo("anode_ids",&a);bindInfo("cathode_ids",&c);
+      bindInfo("n_fadc_clk",&n);
+      if(info->GetBranch("schema_version")) bindInfo("schema_version",&version);
+      else bindInfo("save_threshold",&threshold);
+      if(info->GetEntry(0)<=0 || !a || !c || n!=512 || threshold!=0 || (info->GetBranch("schema_version") && version!=2))
+        throw std::runtime_error("reconstruction requires complete raw waveforms (schema 2 or unfiltered legacy ROOT)");
+      N_anode=*a;N_cathode=*c;
+    }
     for(const auto& ids : {N_anode,N_cathode}){
       std::set<int> unique;
       for(int id:ids) if(id<0 || id>=12 || !unique.insert(id).second) throw std::runtime_error("invalid board IDs");
@@ -51,7 +72,7 @@ ANLStatus TPC_ReadData::InitializeROOT(){
     if(!N_cathode.empty()) define_evs("Cathode_Data");
     TPC_Only=true;
     return AS_OK;
-  } catch(const std::exception& e){std::cerr<<"TPC_ReadData: "<<root_file_<<": "<<e.what()<<std::endl;return AS_CRITICAL_ERROR_TO_FINALIZE;}
+  } catch(const std::exception& e){CloseROOTInput();std::cerr<<"TPC_ReadData: "<<root_file_<<": "<<e.what()<<std::endl;return AS_CRITICAL_ERROR_TO_FINALIZE;}
 }
 
 ANLStatus TPC_ReadData::ReadROOT(){

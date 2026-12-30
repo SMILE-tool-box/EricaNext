@@ -91,6 +91,7 @@ public:
   short root_fadc_[96*512] = {};
   ANLStatus InitializeROOT();
   ANLStatus ReadROOT();
+  void CloseROOTInput();
   std::string       DataDir;
   // other directories with encoder files of the same run (the other storage node, e.g. killua for the
   // cathode boards when data_dir is calltt). Each board is read from the first directory that has its
@@ -114,7 +115,7 @@ public:
   
   TPC_Encoder     **Anode = nullptr, **Cathode = nullptr;   // not made with root_file (ROOT input)
   // Per-event working histograms for reconstruction; never written to the output file.
-  mutable TH2C     *Track_A, *Track_C;
+  mutable TH2C     *Track_A = nullptr, *Track_C = nullptr;
   int               min_a, max_a, min_c, max_c;
   int               min_ad, max_ad, min_cd, max_cd;
   std::vector<Hit>  anode_hits_, cathode_hits_;
@@ -124,8 +125,8 @@ public:
   void              Read_Anode();
   void              Read_Cathode();
 
-  CP80256         **SM2p_HA;
-  TH2D            **HA2p_OK, **HA2p_NG;
+  CP80256         **SM2p_HA = nullptr;
+  TH2D            **HA2p_OK = nullptr, **HA2p_NG = nullptr;
   void              Scan_CP80256();
   void              Read_CP80256();
 };

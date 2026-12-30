@@ -17,8 +17,10 @@ ANLStatus TPC_CalcFADC::mod_initialize(){
   if(!(exist_module("TPC_ReadData")))
     return AS_QUIT;
   get_module("TPC_ReadData", &RawData);
-  Q_anode   = new double [4*12];
-  Q_cathode = new double [4*12];
+  delete [] Q_anode;   Q_anode = nullptr;
+  delete [] Q_cathode; Q_cathode = nullptr;
+  Q_anode   = new double [4*12]();
+  Q_cathode = new double [4*12]();
 
   return AS_OK;
 }
@@ -72,7 +74,8 @@ void TPC_CalcFADC::IntegWave(bool c_flag, unsigned Nid){
 }
 
 ANLStatus TPC_CalcFADC::mod_finalize(){
-  delete [] Q_anode;  delete [] Q_cathode;
+  delete [] Q_anode;   Q_anode = nullptr;
+  delete [] Q_cathode; Q_cathode = nullptr;
 
   return AS_OK;
 }
@@ -84,4 +87,6 @@ TPC_CalcFADC::TPC_CalcFADC(){
 }
 
 TPC_CalcFADC::~TPC_CalcFADC(){
+  delete [] Q_anode;   Q_anode = nullptr;
+  delete [] Q_cathode; Q_cathode = nullptr;
 }

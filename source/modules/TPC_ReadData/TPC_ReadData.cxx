@@ -148,12 +148,14 @@ ANLStatus TPC_ReadData::mod_finalize(){
   if(root_unreadable_)
     std::cerr << "TPC_ReadData: WARNING: " << root_unreadable_ << " unreadable rows of " << root_file_
               << " were skipped (broken baskets in the file; check it with scripts/check/check_root_holes.py)" << std::endl;
-  if(is_evs_defined("ClearPulse80256")){
+  if(is_evs_defined("ClearPulse80256") && SM2p_HA){
     for(unsigned i=0; i<N_HA2p.size(); i++){
       delete SM2p_HA[i];
     }
     delete [] SM2p_HA;
+    SM2p_HA = nullptr;
   }
+  CloseROOTInput();
 
   return AS_OK;   // (a plain AS_ERROR here would be ignored by ANLNext; mod_analyze already stopped the run)
 }
@@ -168,8 +170,26 @@ TPC_ReadData::TPC_ReadData(){
 }
 
 TPC_ReadData::~TPC_ReadData(){
-  delete Track_A;
-  delete Track_C;
+  CloseROOTInput();
+  if(Anode){
+    for(unsigned i=0; i<N_anode.size(); i++) delete Anode[i];
+    delete [] Anode;
+    Anode = nullptr;
+  }
+  if(Cathode){
+    for(unsigned i=0; i<N_cathode.size(); i++) delete Cathode[i];
+    delete [] Cathode;
+    Cathode = nullptr;
+  }
+  if(SM2p_HA){
+    for(unsigned i=0; i<N_HA2p.size(); i++) delete SM2p_HA[i];
+    delete [] SM2p_HA;
+    SM2p_HA = nullptr;
+  }
+  delete [] HA2p_OK; HA2p_OK = nullptr;
+  delete [] HA2p_NG; HA2p_NG = nullptr;
+  delete Track_A; Track_A = nullptr;
+  delete Track_C; Track_C = nullptr;
 }
 
 

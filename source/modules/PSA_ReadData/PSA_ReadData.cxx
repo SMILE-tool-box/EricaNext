@@ -212,6 +212,7 @@ ANLStatus PSA_ReadData::mod_finalize(){
   if(n_io_errors){
     std::cerr << "PSA_ReadData: ERROR: " << n_io_errors << " input files could not be read; the output is incomplete" << std::endl;
   }
+  CloseROOTInput();
   return AS_OK;
 }
 
@@ -222,4 +223,8 @@ PSA_ReadData::PSA_ReadData(){
   recursive_ = false;
 }
 
-PSA_ReadData::~PSA_ReadData(){}
+PSA_ReadData::~PSA_ReadData(){
+  CloseROOTInput();
+  for(auto* b : boards_) delete b;
+  boards_.clear();
+}

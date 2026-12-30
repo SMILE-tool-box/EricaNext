@@ -1,26 +1,49 @@
 #include "PSA_ReadData.h"
 #include "TPC_ReadData.h"
+#include <TDirectory.h>
 #include <algorithm>
 #include <iostream>
 #include <set>
 #include <stdexcept>
+
+void PSA_ReadData::CloseROOTInput(){
+  if(root_tree_){
+    root_tree_->ResetBranchAddresses();
+    root_tree_ = nullptr;
+  }
+  root_board_ = root_board_epoch_ = nullptr;
+  root_clk_ = root_mask_ = nullptr;
+  root_time_ = nullptr;
+  root_temp_ = root_adc_ = nullptr;
+  if(root_input_){
+    if(root_input_->IsOpen()) root_input_->Close();
+    root_input_.reset();
+  }
+}
+
 ANLStatus PSA_ReadData::InitializeROOT(){
  try {
+  CloseROOTInput();
+  TDirectory::TContext saved_directory;
   root_input_.reset(TFile::Open(root_file_.c_str(),"READ"));
   if(!root_input_ || root_input_->IsZombie()) throw std::runtime_error("cannot open ROOT input");
   auto* info=dynamic_cast<TTree*>(root_input_->Get("PSA_RawTreeWriter/run_info"));
   root_tree_=dynamic_cast<TTree*>(root_input_->Get("PSA_RawTreeWriter/raw"));
   if(!info || !root_tree_ || info->GetEntries()!=1) throw std::runtime_error("missing PSA raw/run_info (processed psa tree cannot replace raw waveforms)");
-  int version=0, ns=0, nsignal=0;
-  if(info->SetBranchAddress("schema_version",&version)<0 || info->SetBranchAddress("n_sample",&ns)<0 || info->SetBranchAddress("n_sig",&nsignal)<0)
-    throw std::runtime_error("missing PSA schema metadata");
-  std::vector<int>* ids=nullptr;
-  if(info->SetBranchAddress("board_ids",&ids)<0 || info->GetEntry(0)<=0 || !ids) throw std::runtime_error("invalid board_ids");
-  if((version!=1 && version!=2) || ns!=50 || nsignal!=8)throw std::runtime_error("unsupported PSA raw schema");
-  // schema 1 (written before 2026-11-20): ch = 5 - ADC number; converted to ch = ADC number when read
-  root_psa_version_=version;
-  if(version==1)std::cerr<<"PSA_ReadData: "<<root_file_<<": PSA raw schema 1 (ch = 5 - ADC number), converted to ch = ADC number"<<std::endl;
-  board_ids_=*ids;info->ResetBranchAddresses();delete ids;
+  {
+    int version=0, ns=0, nsignal=0;
+    std::vector<int> ids_buf;
+    std::vector<int>* ids=&ids_buf;
+    struct ResetInfoGuard { TTree* tree; ~ResetInfoGuard() { if(tree) tree->ResetBranchAddresses(); } } guard{info};
+    if(info->SetBranchAddress("schema_version",&version)<0 || info->SetBranchAddress("n_sample",&ns)<0 || info->SetBranchAddress("n_sig",&nsignal)<0)
+      throw std::runtime_error("missing PSA schema metadata");
+    if(info->SetBranchAddress("board_ids",&ids)<0 || info->GetEntry(0)<=0 || !ids) throw std::runtime_error("invalid board_ids");
+    if((version!=1 && version!=2) || ns!=50 || nsignal!=8)throw std::runtime_error("unsupported PSA raw schema");
+    // schema 1 (written before 2026-11-20): ch = 5 - ADC number; converted to ch = ADC number when read
+    root_psa_version_=version;
+    if(version==1)std::cerr<<"PSA_ReadData: "<<root_file_<<": PSA raw schema 1 (ch = 5 - ADC number), converted to ch = ADC number"<<std::endl;
+    board_ids_=*ids;
+  }
   std::set<int> seen;
   for(int id:board_ids_){if(id<0 || id>=100 || !seen.insert(id).second)throw std::runtime_error("invalid board ID");boards_.push_back(new PSA_Board(id,{}));}
   if(boards_.empty())throw std::runtime_error("no PSA boards");
@@ -31,7 +54,7 @@ ANLStatus PSA_ReadData::InitializeROOT(){
   if(root_first_entry_<0 || root_first_entry_>=root_tree_->GetEntries()) throw std::runtime_error("root_first_entry out of range");
   root_entry_=root_first_entry_;
   return AS_OK;
- }catch(const std::exception& e){std::cerr<<"PSA_ReadData: "<<root_file_<<": "<<e.what()<<std::endl;return AS_CRITICAL_ERROR_TO_FINALIZE;}
+ }catch(const std::exception& e){CloseROOTInput();std::cerr<<"PSA_ReadData: "<<root_file_<<": "<<e.what()<<std::endl;return AS_CRITICAL_ERROR_TO_FINALIZE;}
 }
 ANLStatus PSA_ReadData::ReadROOT(){
  try {
