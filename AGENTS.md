@@ -130,7 +130,7 @@ EricaNext_try のゲインマップ・ドリフト速度と同じ扱い: **較�
 | `position_haNN.csv` | `make_psa_position.py --method grid`(既定。x の射影で 8 列、列ごとに y の射影の 2 階微分で 8 行。`--method localmax` は `peak_search.py` と同じで、同じヒストグラムで 64 点が一致することを確かめた) | 2026-11-18 から 20261115 の HA_cal の Co run07(トリガー時刻 peak_id 26〜29、3 万 ≤ hg ≤ 50 万、飽和なし、`grid`)から作った 12 ボード(ha01〜07、09、10、12、13、15)。全 ch あり、補正後に 8 × 8 に入る割合は 94.5〜97.6%。ha00、ha16 は無い。前の UVSOR(20261103 run12)の表は git の履歴にある |
 | `temp_gain_haNN.csv` | `make_psa_temp_gain.py`(光電ピークの探し方とトリガー時刻の範囲は `temp_spectra.py` と同じ) | 2026-11-18 から置いていない(今のエネルギーの表は温度ゲインなしで作った。設定ファイルの `temp_gain_dir` は空)。UVSOR の Cs run01〜11 から作った 13 ボードの表は git の履歴(`91afdbd`)にある |
 | `energy_haNN.csv` | `make_psa_energy.py`(`--cs` と `--co`。fit は `analysis_sm3_FM` の `energy_calib.py` と同じで、ピクセルごと) | 2026-11-18 から 20261115 の Cs run04〜06 と Co run07 の 3 点で作った 12 ボード(温度ゲインなし、`hg_corr = hg`、全温度のヒット)。ch の和の Co が確認に通らない 4 ch(ha01 ch3/5、ha09 ch1、ha13 ch0)は Cs だけ(`p0 = 0`)。ピクセルの `src` は pixel 237〜383、残りは cs+ch。ha00、ha16 は無い。前の UVSOR の表(2026-11-07)は git の履歴にある |
-| `geometry.csv` | `make_psa_geometry.py`(CAD の STEP `calib/detector_coordinates/SM3_Inner_3atm.step`。HA の番号・ch・ピクセルの向きはスクリプトの `HA_LAYOUT`、HA のモジュールの配置図から) | 18 HA × 6 ch = 108 ブロック(2026-11-06)。ピクセルの向き(u, v)は配線でも変わるので、データでの確認がまだ |
+| `geometry.csv` | `make_psa_geometry.py`(CAD の STEP `calib/detector_coordinates/SM3_Inner_3atm.step`。HA の番号・ch・ピクセルの向きはスクリプトの `HA_LAYOUT`、HA のモジュールの配置図と回路図・重心式から) | 18 HA × 6 ch = 108 ブロック。ch はミューオン飛跡で確認(2026-11-20)、ピクセルの向き(u, v)は MPPC 4 基板回路図・FPGA HDL・重心式符号(全 18 ボード)およびミューオン飛跡(`20261126_run00`)・UVSOR ビームで確認し `u` を反転(2026-12-30、Issue #12) |
 
 - 作る順番: 位置、温度ゲイン → (それを置いて線源のランを流す) → エネルギー。エネルギーは `hg_corr` とピクセルを使う。
 - エネルギーの確認(2026-11-07、温度ゲインの表の範囲の中のヒットを ch ごとに足してエネルギーに直し、線を fit): Cs は全 ch で 657〜663 keV。3 点で作った ch は Co が 1165〜1174 / 1331〜1341 keV。
@@ -147,8 +147,7 @@ EricaNext_try のゲインマップ・ドリフト速度と同じ扱い: **較�
      gain(T) は Cs の 662 keV の 1 点(39〜49 °C)から、p0 と p1 は Co のある 47〜48 °C 付近(温度ゲインの表と重なるところ)だけから作っている。
      温度で直線性(`p0`)やピクセルごとのゲインの比が変わるなら、この仮定は外れる。確かめて直すには、2 本以上の線源(Cs と Co など)を広い温度で取ったランが要る。
      そのランが取れたら、`energy_haNN.csv` に温度の列を足して温度ごとに `p0`, `p1` を持たせ、`PSA_Calibration` で温度の間を線形に補間する形にするのが素直(温度ゲインの表と同じ扱い。`hg_corr` は使わず `hg` から直接でもよい)。
-2. **ジオメトリ**(`geometry.csv`): CAD から作った(5 節の表)。残り:
-   - ピクセルの向き(u, v)をデータで確かめる(例えば、線源の位置を変えたランで、ピクセルの番号と位置の対応を見る)。
+2. **ジオメトリ**(`geometry.csv`): CAD から作った(5 節の表)。ピクセルの向き(u, v)は MPPC 4 基板回路図・FPGA HDL・`PSA_CenterGravity` の重心式符号とミューオン飛跡(`20261126_run00`)・UVSOR ビームで確認し、`u` 軸を全 18 ボードで反転済み(2026-12-30、Issue #12)。残り:
    - シミュレーター(Geant4)の配置と同じ元(この STEP と `HA_LAYOUT`)からそろえる。SMILE-2+ では `HAs.pos` が 2 つあって、底面の z がシミュレーションと実データで 11 mm 違っていた(EricaNext_try の `docs/simulation_port_log.md`)。シミュレーターの製作ログの TPC の Z(10.5〜308 mm)は、この CAD(GEM 10 mm = 2 枚目の GEM を入れた構成、天板 317 mm)と違うので、古い形状のはず。
 3. **イベントの選び方の確認**
    - `PSA_Event` の「1 ヒット」は「ピクセルとエネルギー > `energy_min` があり、geometry にあるヒットが 1 つ」。ノイズのヒットで MultiHit になりすぎないかを、実データで見る。
@@ -157,7 +156,7 @@ EricaNext_try のゲインマップ・ドリフト速度と同じ扱い: **較�
    - `TPC_Calibration` には、SMILE_tool_box の 2 つの条件(同時計数が 100 を超える組 (i, j) だけを使う、各チャンネルの 32 ストリップの両端 4 本ずつを数えない)が無い。**今は入れない**と決めた(2026-11-06)。SMILE-3 のゲインマップを作るときに、要るかどうかをもう一度見る。
    - `Reconstruct` の幾何の α・入射方向(2026-11-08): SMILE_tool_box の `Erica/Reconstruct`(TRA、SingleHit)と SMLib `Compton_common`(`recon_vector`、`ARM`、`SPD`)と同じ式で入れた(EricaNext_try の `Reconstruct_2p` には無い)。
      `smile3_reconstruct` に `TOT_Skewness` を足した(AS_SKIP するので `Reconstruct` の直前)。`TOT_Skewness` の `Ve` は長さに意味の無い方向なので、`Reconstruct` で単位ベクトルにする。
-     **残り**: TPC の位置(`TOT_Skewness` の `Get_TPC_XYZ`、SMILE-2+ のパネルの並びのまま μ-PIC の中心が原点)と、PSA の `geometry.csv`(X: 東、Y: 南、Z: 下)が同じ座標系かを確かめる。
+     TPC の位置(`TPC_TOT_Skewness` の `Get_TPC_XYZ`、μ-PIC の中心が原点)と PSA の `geometry.csv`(X: 東、Y: 南、Z: 下)が同じ座標系であることは、ミューオン飛跡外挿でブロック単位(2026-11-20)・ピクセル単位(2026-12-30、Issue #12)に確認済み。
      TPC のゲインマップが無いので `Ke` は ADU で、角度の値にはまだ意味が無い。
    - 2026-06-23 の TPC_cal には、鳴りっぱなしのストリップを拾って `Len` が数百 mm になるイベントが多い。
    - TOT 補正の係数、skewness のオフセットは SMILE-2+ の値のまま。
@@ -348,3 +347,7 @@ TPCのTOT座標の面番号（strip/384）は0:(+X,-Y)、1:(+X,+Y)、2:(-X,+Y)�
 2026-12-15: 最初に読む人向けに分かりにくい説明を直した。README の冒頭で ETCC・HA・PSA と storage(`calltt`・`killua`)を説明。`docs/data_format.md` の TPC のフレームの表(`N_gso`、読み飛ばす 1 語、ヒットの記録 = 1 クロック分で最大 1024 個、`reverse_TPC`、ストリップ番号はアノードとカソードで別)。`docs/modules.md` の evs と ToT の説明。`tutorials/README.md` の番号の順(10_PSA_Event はチェーンでは 9 の前)。`TPC_ReadData.TPC_Only` の `_doc`(false は SMILE-2+ の HA のボード CP80256 も読む、という意味。stage1 の 2 つと config/README の例)。`config/smile2p/README.md` に SMILE-2+ のデータの場所(`SMILE2P_DATA`)と流し方を書いた(Per02 の 100 イベントで例のコマンドが通ることを確認)。Per02/Per03 の設定の `_comment` の「See README.md」はこのファイルを指すように。`calib/tpc/README.md` の `drift_velocity.dat` の注意を表の外に。設定ファイルの値は変えていない。
 
 2026-12-15: `PSA_ReadData`(`sync_tpc: true`)は、`TPC_ReadData` がそのイベントで読んだトリガーカウンタ(raw ROOT では行)に合わせるので、`chain` で `TPC_ReadData` が前にないといけない。逆の順は、raw ROOT 入力と `RawTreeWriter` のあるチェーンでは対応のずれで止まっていたが、生データを直接読む `smile3_reconstruct` では PSA のヒットが 1 つ前のトリガーに合わせたまま黙って流れていた。`TPC_ReadData` に `Initialized()`(mod_initialize が始まったら true。ANLNext は chain の順に初期化する)を足し、`PSA_ReadData` の初期化で false なら AS_CRITICAL_ERROR_TO_FINALIZE で止める。`docs/modules.md` の「動作の決まり」と設定ファイル 4 つの `sync_tpc` の `_doc` に理由を書いた。確認: 20261115 run03 の raw ROOT の 300 行で、`smile3_reconstruct` は通る、TPC と PSA を入れ替えた設定は初期化で止まる、`smile3_psa`(TPC なし)は通る。
+
+2026-12-30: Issue #12・#13 修正。
+- **Issue #13(`PSA_Board::Decode`)**: `source/modules/PSA_ReadData/PSA_Board.cxx` の LG1(`v[5]`)下位 4 bit 展開を `r4 >> 26` → `r4 >> 28` に修正。実機 FPGA HDL(`Formatter.vhd`)では `r4[31:28]` が LG1 下位 4 bit、`r4[27:14]` が LG2、`r4[13:0]` が LG3。修正前は `LG1 & 3 == LG2 >> 12` が 100 % 成立していた。実データ(`20261127_run10/ha07_00000.dat` 5000 フレーム)および合成 `.dat` で HDL 仕様と全サンプル一致、`LG1 & 3 == LG2 >> 12` が 25.12 % に解消することを確認。修正前の既存 raw ROOT には `r4[31:30]` が残らないため完全反映には stage 1 再実行が必要だが、現行の HG 主体の再構成への影響は小さい。
+- **Issue #12(`make_psa_geometry.py`・`calib/psa/geometry.csv`)**: MPPC 4 基板(RC V4・AMP V4・ADC V3・FPGA V5)の回路図・実機 FPGA HDL と `PSA_CenterGravity.cxx` の重心式符号(`+x` が MPPC 受光面視で左向き = `ch0 -> ch1` の逆、`+y` が下向き = `ch0 -> ch2` と一致)を全経路突合し、さらにミューオン飛跡外挿(`20261126_run00`、全観測 11 ボードで u 残差 RMS が底面 19.85 → 12.34 mm・側面 21.02 → 11.62 mm に改善)および UVSOR ビーム再構成で、全 18 ボードのブロック内ピクセル `u` 軸が反転していたことを確定。`make_psa_geometry.py` を `pu = -sc * c` および `-0.000` 出力抑制(`round(v, 3) + 0.0`)に変更して `calib/psa/geometry.csv` と `calib/detector_coordinates/{coordinates,ha_layout,ha_views}.png` を再生成。stage 2 のみ影響し raw ROOT や `position_ha*.csv`・`energy_ha*.csv` の作り直しは不要。

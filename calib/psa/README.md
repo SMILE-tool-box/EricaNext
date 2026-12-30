@@ -67,6 +67,6 @@ board,ch,x0,y0,z0,ux,uy,uz,vx,vy,vz,pitch
 | `pitch` | ピクセルの間隔 |
 
 ピクセル (n, m) の吸収点は `(x0, y0, z0) + pitch × ((n − 4.5) u + (m − 4.5) v)` です。`#` で始まる行はコメントです。
-n, m の向きは `x_hg`, `y_hg`(4 隅の信号の重心)で決まるので、ブロックの中の MPPC の 4 隅(I0〜I3)の並びと、モジュールの中の ch の位置(2 列 × 3 段)に合わせて決めます。
+n, m の向きは MPPC 4 基板の配線と `PSA_CenterGravity` の重心式 `x_hg`, `y_hg` の符号で決まり、`u`（n が増える向き）は `ch0 → ch1` の逆向き、`v`（m が増える向き）は `ch0 → ch2` の向きです（回路図・HDL とミューオン飛跡で確認済み）。
 
-作り方(CAD の STEP と配置図から `scripts/calib/make_psa_geometry.py` で作る)と、CAD から決まること・まだ確かめていないことは、[detector_coordinates の「geometry.csv の作り方」](../detector_coordinates/README.md#geometrycsv-の作り方) にあります。
+作り方(CAD の STEP と配置図から `scripts/calib/make_psa_geometry.py` で作る)と確認状況の詳細は、[detector_coordinates の「geometry.csv の作り方」](../detector_coordinates/README.md#geometrycsv-の作り方) にあります。

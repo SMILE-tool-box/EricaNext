@@ -16,7 +16,7 @@
 - Drawn: track points (blue), Pe (orange star) and the line through it along Ve (orange), Pg (green square),
   Pe -> Pg (green dashed), the TPC drift volume (uPIC +-153.6 mm, Z 5-317 mm) and the HA blocks of geometry.csv.
 - The track is in the frame of TPC_TOT_Skewness (centre of the uPIC, Z along the drift) and the HA in the frame of
-  geometry.csv (X: E, Y: S, Z: down). That the two frames are the same is not yet checked (AGENTS.md).
+  geometry.csv (X: E, Y: S, Z: down).
 - Needs PyROOT, numpy, matplotlib: /usr/bin/python3.
 """
 import argparse, csv, numpy as np, ROOT, matplotlib

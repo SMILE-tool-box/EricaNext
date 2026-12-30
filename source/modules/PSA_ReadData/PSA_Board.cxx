@@ -211,7 +211,7 @@ void PSA_Board::Decode(const unsigned char* ev, size_t len){
     v[2] = (r2 >> 6) & 0x3fff;
     v[3] = ((r2 << 8) & 0x3f00) | ((r3 >> 24) & 0x00ff);
     v[4] = (r3 >> 10) & 0x3fff;
-    v[5] = ((r3 << 4) & 0x3ff0) | ((r4 >> 26) & 0x000f);
+    v[5] = ((r3 << 4) & 0x3ff0) | ((r4 >> 28) & 0x000f);
     v[6] = (r4 >> 14) & 0x3fff;
     v[7] =  r4        & 0x3fff;
     int ch = j;                                   // ch = ADC number (see the hit mask above)

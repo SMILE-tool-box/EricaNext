@@ -4,8 +4,7 @@
     "PSA_* come before TPC_CalcFADC (any module that returns AS_SKIP stops the later ones for that event; TPC_CalcFADC and TPC_Calibration do not skip; TPC_Calibration sets the evs TPC_Ee_Valid). TPC_TOT_Skewness skips events without anode or cathode hits, so it is just before Reconstruct. Reconstruct writes events with PSA_SingleHit and TPC_Ee_Valid; the track branches (has_track = 1) need TOT_Ve_TRA.",
     "PSA_ReadData follows the events of TPC_ReadData (sync_tpc). --data-dir changes TPC_ReadData.data_dir and PSA_ReadData.data_dir; --extra-data-dir adds the other storage of a split run.",
     "Uses calib/psa/energy_haNN.csv and calib/psa/geometry.csv; hits of blocks without them are not used by PSA_Event.",
-    "Ke is the charge [ADU] while TPC_Calibration.NoCalData is true (no SMILE-3 TPC gain map yet): the angles are then not physical.",
-    "The TPC positions (TPC_TOT_Skewness, panel layout around the uPIC centre) and the PSA geometry (X: E, Y: S, Z: down) are not yet checked to be the same frame."
+    "Ke is the charge [ADU] while TPC_Calibration.NoCalData is true (no SMILE-3 TPC gain map yet): the angles are then not physical."
   ],
   "chain": [
     "TPC_ReadData",
