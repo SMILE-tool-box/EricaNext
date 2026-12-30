@@ -37,7 +37,7 @@ class TPC_CalcFADC : public BasicModule {
   double    Get_Qcathode(int ch)   const {return Q_cathode[ch];};
   
  private:
-  double           *Q_anode, *Q_cathode;
+  double           *Q_anode = nullptr, *Q_cathode = nullptr;
   double            base_window, threshold;
   
   const TPC_ReadData*          RawData = nullptr;

@@ -34,7 +34,12 @@
 
 // interface to my modules
 
-class SaveFile         : public anlnext::BasicModule {};
+class SaveFile         : public anlnext::BasicModule {
+public:
+  bool IsOpen() const;
+  void CloseFile(bool write = false);
+  static void CloseAllOpen();
+};
 class TPC_ReadData         : public anlnext::BasicModule {};
 class TPC_CalcFADC         : public anlnext::BasicModule {};
 class TPC_Calibration  : public anlnext::BasicModule {};
