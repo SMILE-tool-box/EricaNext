@@ -83,7 +83,7 @@ python3 scripts/analysis/compare_etcc_cuts.py 'recon/*.part*.root' \
 - `--src` は線源の位置(検出器の座標 [mm])。方向図・ARM・SPD は E0 = 630〜700 keV(`--emin` / `--emax`)、スペクトルは E0 で絞らない。Eg の追加のカットはしない。
 - fiducial は、飛跡全体が外壁・ドリフト領域の両端から `--margin`(既定 5 mm)内側にあること。dE/dx は SMILE-2+ と同じ 2 気圧の帯と飛程の上限 270 mm(`--len-scale` 既定 1.0。SMILE-3 で最適化したものではない)。
 - `--projection zenith`(既定、天頂角を半径にする)か `lambert`(Lambert 正積)。正確な式・入力・残った事象の数は出力の `selection_summary.json`。
-- `evt_id`・`track_min`・`track_max` の無い古い ROOT は再構成し直す(追加のカットなしの図だけなら `--baseline-only`)。TPC と PSA は同じ座標系と仮定している。
+- `evt_id`・`track_min`・`track_max` の無い古い ROOT は再構成し直す(追加のカットなしの図だけなら `--baseline-only`)。
 
 ### 電子の向きの決め方の比較(`scripts/analysis/compare_electron_direction.py`)
 

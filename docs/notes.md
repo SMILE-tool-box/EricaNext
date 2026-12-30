@@ -6,6 +6,8 @@
 - [以前の main(2998ea7)から移る人へ](#以前の-main2998ea7から移る人へ)
 - [モジュールの名前を変えた(2026-12-15)](#モジュールの名前を変えた2026-12-15)
 - [PSA の ch の番号](#psa-の-ch-の番号)
+- [PSA のピクセルの向き(u 軸)の修正(2026-12-30)](#psa-のピクセルの向きu-軸の修正2026-12-30)
+- [PSA の LG1 ビット展開の修正(2026-12-30)](#psa-の-lg1-ビット展開の修正2026-12-30)
 - [raw ROOT を NAS に直接書かない](#raw-root-を-nas-に直接書かない)
 - [較正ファイル](#較正ファイル)
 - [前の名前のファイル・なくなったパラメータ](#前の名前のファイルなくなったパラメータ)
@@ -46,6 +48,21 @@ EricaNext の PSA の ch は、2026-11-20 から **ADC 番号**(1, 2, 4, 8, 16, 
 - `calib/psa/` の位置・エネルギーの表は付け替え済みです(各ファイルのコメントの行に書いた ch の番号は古い番号のまま)。
 - raw ROOT(`PSA_RawTreeWriter/run_info`)の `schema_version` が 2 なら ch = ADC 番号、1(2026-11-19 までに作ったもの)なら ch = 5 − ADC 番号です。`PSA_ReadData` は schema 1 のファイルを読むときに ch を付け替える(警告を 1 行出す)ので、前の raw ROOT はそのまま使えます。
 - 処理済みのツリー(`PSA_TreeWriter/psa`)は、同じディレクトリに `ch_numbering`(TNamed)があれば ch = ADC 番号です。無いもの(2026-11-19 までに作ったもの)は ch = 5 − ADC 番号なので、較正ファイルを作るのに使わないでください(`make_psa_*.py` はツリーの `ch` をそのまま使います)。
+
+## PSA のピクセルの向き(u 軸)の修正(2026-12-30)
+
+`calib/psa/geometry.csv`（および `scripts/calib/make_psa_geometry.py`）のブロック内ピクセル番号 `n` の単位ベクトル `u` を、全 18 ボードで反転しました（Issue #12）。
+
+- MPPC 4 基板回路図・実機 FPGA HDL と `PSA_CenterGravity` の重心式 `x = (s0 − s1 − s2 + s3) / sum` を突合した結果、`+x`（`n` が増える向き）は `ch0 → ch1` の逆向き、`+y`（`m` が増える向き）は `ch0 → ch2` の向きであることが全 18 ボードで確定しています（ミューオン飛跡 `20261126_run00` および UVSOR ビームでも確認済み。詳細は [calib/detector_coordinates/README.md](../calib/detector_coordinates/README.md#4-ch-ごとのブロックを決める)）。
+- 影響するのは第 2 段階（`PSA_Event` → `Reconstruct`）のみで、**第 1 段階の raw ROOT や `position_ha*.csv`・`energy_ha*.csv` の作り直しは不要**です。
+
+## PSA の LG1 ビット展開の修正(2026-12-30)
+
+`PSA_Board::Decode`（`source/modules/PSA_ReadData/PSA_Board.cxx`）の LG1（`v[5]`）下位 4 ビットの展開を `r4 >> 26` → `r4 >> 28` に修正しました（Issue #13）。
+
+- 実機 FPGA HDL（`Formatter.vhd`）では `r4[31:28]` に LG1 下位 4 ビットが格納されます。修正前は `r4[31:30]` が捨てられ、LG2 の上位 2 ビット（`r4[27:26]`）が LG1 下位 2 ビットに混入していました（`LG1 & 3 == LG2 >> 12`）。
+- 現行の第 2 段階ではエネルギー・重心位置ともに HG 主体で計算しており、LG1 は `PSA_CalcFADC` の LG 和ピーク位置（`peak_id`）判定にのみ関与するため、ARM などの再構成結果への実効影響は小さいです。
+- 修正前に作成した既存 raw ROOT には `r4[31:30]` が残らないため、LG1 波形まで完全に反映するには第 1 段階（raw ROOT 生成）の再実行が必要です。
 
 ## raw ROOT を NAS に直接書かない
 

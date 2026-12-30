@@ -17,8 +17,7 @@
   Ve (orange), HA hits (green squares, energy [keV] written in X-Y; saturated hits: open purple squares,
   ">E sat HG" / ">E sat HG+LG": their energy is a lower limit and their pixel is pulled to the block centre), the TPC drift volume (uPIC +-153.6 mm,
   Z 5-317 mm) and the HA blocks of geometry.csv. Z is drawn downwards (geometry.csv: X: E, Y: S, Z: down).
-- The track is in the frame of TPC_TOT_Skewness and the HA in that of geometry.csv; that the two are the same is not
-  checked yet (AGENTS.md).
+- The track is in the frame of TPC_TOT_Skewness and the HA in that of geometry.csv.
 - Needs PyROOT, numpy, matplotlib: /usr/bin/python3.
 """
 import argparse
