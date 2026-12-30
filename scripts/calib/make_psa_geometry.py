@@ -20,12 +20,13 @@ unfolded outward about their bottom edges (arrows: top -> bottom), so
   side walls, seen from inside the TPC:     c = to the right,  r = down (+Z)
                                             (N wall c = +X, E wall c = +Y, S wall c = -X, W wall c = -Y)
 The data ch c is at the block of ch FIG_CH[c] of this frame (FIG_CH below: identity, the data ch being the ADC number
-since 2026-11-20). The pixels follow the data ch order as in the inset of the figure:
-pixel (1, 1) at the corner on the ch0 side, n increasing along ch0 -> ch1 (u), m along ch0 -> ch2 (v). Result:
-  bottom, seen from above:        ch0 at the SW of each module, ch1 N of it, ch2 E of it; pixel (1, 1) at the SW
-                                  corner of every block, u = N (-Y), v = E (+X)
-  side walls, seen from outside:  ch0 top right, ch1 left of it, ch2 below it; pixel (1, 1) top right, u = left,
-                                  v = down (seen from inside: as drawn in the layout figure)
+since 2026-11-20). The pixels follow the data ch order except that n runs AGAINST ch0 -> ch1 (u; due to the +x sign
+of PSA_CenterGravity, verified with PCB schematics/FPGA HDL and muon tracks of 20261126_run00), while m runs along
+ch0 -> ch2 (v). Result:
+  bottom, seen from above:        ch0 at the SW of each module, ch1 N of it, ch2 E of it; pixel (1, 1) at the NW
+                                  corner of every block, u = S (+Y), v = E (+X)
+  side walls, seen from outside:  ch0 top right, ch1 left of it, ch2 below it; pixel (1, 1) top left, u = right,
+                                  v = down (seen from inside: ch0..5 as drawn in the layout figure, pixel n mirrored)
 PSA_Event: absorption point of pixel (n, m) = (x0, y0, z0) + pitch ((n - 4.5) u + (m - 4.5) v), (x0, y0, z0) = centre of
 the block (middle of the crystal depth).
 """
@@ -111,14 +112,14 @@ def main():
         else:
             near = np.argsort(dxy + 1e3 * (centres[:, 2] < 330))[:6]
         mc = centres[near].mean(0)
-        # pixel directions follow the ch order of the data (as in the inset of the layout figure: with the module
-        # turned so that ch0 is at the top left, pixel (1, 1) is at the top left of every block, n increases along
-        # ch0 -> ch1 and m along ch0 -> ch2)
+        # Pixel n runs AGAINST ch0 -> ch1 (PSA_CenterGravity +x points opposite to ch0 -> ch1; confirmed by
+        # PCB schematics/FPGA HDL for all 18 HA and muon tracks of 20261126_run00: corr(track u, n) = -0.45 .. -0.62);
+        # m runs along ch0 -> ch2 as drawn.
         sc = FIG_CH[1] % 2 - FIG_CH[0] % 2          # +1: ch0 -> ch1 along c of the figure, -1: against it
         sr = FIG_CH[2] // 2 - FIG_CH[0] // 2        # +1: ch0 -> ch2 along r of the figure, -1: against it
         if abs(sc) != 1 or abs(sr) != 1 or FIG_CH[1] // 2 != FIG_CH[0] // 2 or FIG_CH[2] % 2 != FIG_CH[0] % 2:
             sys.exit(f"FIG_CH {FIG_CH}: ch0 -> ch1 must be a step along c and ch0 -> ch2 a step along r")
-        pu, pv = sc * c, sr * r
+        pu, pv = -sc * c, sr * r
         for ch in range(6):
             fig_ch = FIG_CH[ch]
             col, row = fig_ch % 2, fig_ch // 2
@@ -146,11 +147,11 @@ def main():
         f.write("# (x0, y0, z0): centre of the 8x8 block (middle of the depth); u: increasing pixel n; v: increasing m.\n")
         f.write("# Absorption point of pixel (n, m) = (x0, y0, z0) + pitch * ((n - 4.5) u + (m - 4.5) v).\n")
         f.write(f"# ch order: data ch c is at the block of ch FIG_CH[c] of the HA layout figure, FIG_CH = {FIG_CH};"
-                " pixel (1, 1) and the directions of n (ch0 -> ch1) and m (ch0 -> ch2) follow this order"
-                " (inset of the figure), to be checked with data.\n")
+                " pixel n runs against ch0 -> ch1 (PSA_CenterGravity +x sign; verified with PCB/HDL and muon tracks"
+                " 20261126_run00), m runs along ch0 -> ch2.\n")
         f.write("board,ch,x0,y0,z0,ux,uy,uz,vx,vy,vz,pitch\n")
         for r in rows:
-            f.write(",".join([str(r[0]), str(r[1])] + [f"{v:.3f}" if isinstance(v, float) else str(v)
+            f.write(",".join([str(r[0]), str(r[1])] + [f"{round(v, 3) + 0.0:.3f}" if isinstance(v, float) else str(v)
                                                      for v in r[2:]]) + "\n")
     print(f"wrote {args.output}: {len(rows)} blocks of {len(HA_LAYOUT)} HA")
 
